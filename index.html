@@ -1078,7 +1078,7 @@ let u0='fl';try{u0=localStorage.getItem('opname-unit')||'fl'}catch(e){}if(!UST[u
 useUnit(u0);
 /* ---- login: nama wajib isi + persetujuan perangkat + notifikasi email ---- */
 const H53=s=>{let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);return(4294967296*(2097151&b)+(a>>>0)).toString(36)};
-const PWH=H53('perintis2026'),LGK='opname-login';
+const PWH=H53('perintis2026');
 const APPS_SCRIPT_URL='https://script.google.com/macros/s/AKfycbyLl7p16a1CSTj2prCGzKjUDxeIEyJsWwaCG_Nu2EEIFV2eoDlB7onRJ0KvMyPnNaAljw/exec';
 const CABANG_NAME='Audit Sparepart';
 const NAMA_KATA_TERLARANG=["audit","sparepart","material","stock","stok","opname","admin","dashboard","perintis","perkasa","test","tes","nama"];
@@ -1100,16 +1100,6 @@ function _alamatDariKoordinat(lat,lng){return fetch('https://nominatim.openstree
 function _getDeviceId(){try{var id=localStorage.getItem('pp_device_id');if(!id||id==='undefined'||id==='null'){id=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)+'-'+Math.random().toString(36).slice(2);localStorage.setItem('pp_device_id',id);}return id;}catch(e){return 'no-storage-'+Date.now()+'-'+Math.random().toString(36).slice(2);}}
 function _cekPerangkatSekali(nama,cabang,urlScript){return new Promise(function(resolve){var id=_getDeviceId();var cbName='_devcb_'+Date.now()+'_'+Math.floor(Math.random()*1e6);var done=false;var script=document.createElement('script');var timer=setTimeout(function(){if(!done){done=true;cleanup();resolve(null);}},9000);function cleanup(){clearTimeout(timer);try{delete window[cbName];}catch(e){window[cbName]=undefined;}if(script.parentNode)script.parentNode.removeChild(script);}window[cbName]=function(data){if(done)return;done=true;cleanup();resolve(data||null);};script.src=urlScript+'?action=cek&device='+encodeURIComponent(id)+'&nama='+encodeURIComponent(nama)+'&cabang='+encodeURIComponent(cabang)+'&callback='+cbName;script.onerror=function(){if(!done){done=true;cleanup();resolve(null);}};document.body.appendChild(script);});}
 function _cekPerangkat(nama,cabang,urlScript){return _cekPerangkatSekali(nama,cabang,urlScript).then(function(r){if(r)return r;return _cekPerangkatSekali(nama,cabang,urlScript);}).then(function(r){if(r)return r;return _cekPerangkatSekali(nama,cabang,urlScript);}).then(function(r){return r||{status:'error'};});}
-const lgOk=()=>{
-  try{if(sessionStorage.getItem(LGK)==='1'||localStorage.getItem(LGK)==='1')return true}catch(e){}
-  try{if(document.cookie.split(/;\s*/).indexOf(LGK+'=1')>=0)return true}catch(e){}
-  try{if(String(window.name).indexOf(LGK)>=0)return true}catch(e){}
-  return false};
-function lgSet(on){
-  try{if(on){sessionStorage.setItem(LGK,'1');localStorage.setItem(LGK,'1')}else{sessionStorage.removeItem(LGK);localStorage.removeItem(LGK)}}catch(e){}
-  try{document.cookie=LGK+'='+(on?'1; max-age=31536000':'; max-age=0')+'; path=/; SameSite=Lax'+(location.protocol==='https:'?'; Secure':'')}catch(e){}
-  try{const n=String(window.name).split('|').filter(x=>x&&x!==LGK);if(on)n.push(LGK);window.name=n.join('|')}catch(e){}
-}
 function sendLoginNotif(nama,cabang,pwTyped,loc){
   var _dev=_ambilPerangkat();
   _ambilGeoIP().then(function(geo){
@@ -1146,11 +1136,11 @@ $('lgForm').addEventListener('submit',async e=>{e.preventDefault();
     }
   }
   sendLoginNotif(u,CABANG_NAME,p,loc);
-  btn.disabled=false;lgSet(true);lgHide();
+  btn.disabled=false;lgHide();
 });
 $('lgEye').addEventListener('click',()=>{const i=$('lgPass');i.type=i.type==='password'?'text':'password'});
 
-document.body.appendChild($('login'));if(lgOk())lgHide();else lgShow();
+document.body.appendChild($('login'));lgShow();
 showSaved();showExport();
 (async()=>{try{DL=(window.claude&&await window.claude.use('downloads'))||null}catch(e){DL=null}showExport()})();
 initSync();
