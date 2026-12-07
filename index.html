@@ -42,7 +42,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--font)}
 <div id="lgErr" class="err" role="alert"></div><button class="go" type="submit">Masuk</button></form></div>
 <nav class="units" id="units" aria-label="Pilih unit"></nav>
 <header class="hd">
- <div><h1 id="h1">Audit Sparepart</h1><div class="per">Per: <span id="perS"></span></div></div>
+ <div><h1 id="h1">Stock GR Flamboyan</h1><div class="per">Per: <span id="perS"></span></div></div>
  <div class="st">
   <div class="row"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg></span><span id="live"></span><button id="refresh" class="btn" type="button"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg></span>Refresh</button></div>
   <div class="saved" id="saved"></div>
@@ -296,6 +296,9 @@ const $=id=>document.getElementById(id);
 const fmt=v=>Number(v).toLocaleString('id-ID');
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const nat=(a,b)=>a.localeCompare(b,'id',{numeric:true,sensitivity:'base'});
+let SRC='';
+const BLNN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+const tglJam=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getDate()+' '+BLNN[d.getMonth()]+' '+d.getFullYear()+', '+p(d.getHours())+':'+p(d.getMinutes())};
 const hhmm=()=>new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit',hour12:false}).replace('.',':');
 const isBA=()=>tab.startsWith('ba-'),isSL=()=>tab.startsWith('sl-');
 const dt=()=>(isBA()||isSL())?tab.slice(3):(tab==='db'?'semua':tab);
@@ -315,7 +318,7 @@ const selTxt=v=>v===null?'':(v===0?'-':(v>0?'+':'')+fmt(v));
 const selCls=v=>v===null?'n':(v<0?'n neg':(v>0?'n pos':'n z'));
 function save(){try{localStorage.setItem(KEY,JSON.stringify(st));localStorage.setItem(KEY+'-t',hhmm())}catch(e){}showSaved();pushSoon()}
 function saveBa(){try{localStorage.setItem(BAKEY,JSON.stringify(ba))}catch(e){}pushSoon()}
-function showSaved(){let t='';try{t=localStorage.getItem(KEY+'-t')||''}catch(e){}$('saved').innerHTML=(t?'Isian tersimpan <b>'+esc(t)+'</b>':'')+(SYNC?(t?' · ':'')+(SYNC==='ok'?'sinkron ke semua perangkat':SYNC==='off'?'<span class="warnx">sinkron tidak aktif di aplikasi/perangkat ini (isian hanya tersimpan di sini). Buka lewat file HTML mandiri atau browser claude.ai.</span>':SYNC==='err'?'<span class="warnx">sinkron gagal sementara (butuh internet; di halaman claude.ai pakai file HTML mandiri)</span>':'menyinkronkan…'):'')}
+function showSaved(){let t='';try{t=localStorage.getItem(KEY+'-t')||''}catch(e){}$('saved').innerHTML=(SRC?esc(SRC)+((t||SYNC)?' · ':''):'')+(t?'Isian tersimpan <b>'+esc(t)+'</b>':'')+(SYNC?(t?' · ':'')+(SYNC==='ok'?'sinkron ke semua perangkat':SYNC==='off'?'<span class="warnx">sinkron tidak aktif di aplikasi/perangkat ini (isian hanya tersimpan di sini). Buka lewat file HTML mandiri atau browser claude.ai.</span>':SYNC==='err'?'<span class="warnx">sinkron gagal sementara (butuh internet; di halaman claude.ai pakai file HTML mandiri)</span>':'menyinkronkan…'):'')}
 function flash(t){$('msg').textContent=t;clearTimeout(flash.t);flash.t=setTimeout(()=>$('msg').textContent='',4000)}
 
 function base(t){
@@ -971,7 +974,8 @@ function load(manual){
   const s=UST[U.id];$('refresh').disabled=true;document.body.classList.add('busy');$('live').textContent='Memuat data live…';
   const done=src=>{if(U!==s.u)return;renderTabs();fillLok();render();
     const z=s.ROWS.filter(r=>!r.harga&&r.total>0).length;
-    $('live').innerHTML='Data per <b>'+PER+'</b> · '+src+' <b>'+hhmm()+'</b>'+(z?` · <span class="warnx">⚠ ${fmt(z)} barang tanpa Harga di sheet (nilai stock belum lengkap)</span>`:'');
+    SRC=s.live?'Sumber: Google Sheet "'+s.u.sheet+'" ('+fmt(s.ROWS.length)+' barang)':'Sumber: data tersimpan ('+fmt(s.ROWS.length)+' barang)';showSaved();
+    $('live').innerHTML=(s.live?'Live · tersinkron <b>'+tglJam()+'</b> · otomatis tiap 2 menit':'Data per <b>'+PER+'</b> · '+src+' <b>'+hhmm()+'</b>')+(z?` · <span class="warnx">⚠ ${fmt(z)} barang tanpa Harga di sheet (nilai stock belum lengkap)</span>`:'');
     if(manual)flash(s.live?'Data terbaru dari Google Sheet dimuat.':'Data dimuat ulang.')};
   const stat=()=>Promise.all([STATIC('data-'+s.u.id+'.json'),STATIC('database-'+s.u.id+'.json')]).then(([j,d])=>{setData(s,d,false);done('dimuat');if(s.u.prog)loadProgStatic(s).catch(()=>{})});
   let why='';
@@ -1064,6 +1068,7 @@ async function initSync(){
   if(!DBS){SYNC='off';showSaved();if(syncTry++<3)setTimeout(initSync,15000);return}
   SYNC='busy';showSaved();Object.values(UST).forEach(watchUnit);
 }
+setInterval(()=>{try{if(!document.hidden&&!$('refresh').disabled&&U&&UST[U.id]&&UST[U.id].live)load(false)}catch(e){}},120000);
 $('refresh').addEventListener('click',()=>{load(true);if(!DBS)initSync();else if(DBS.refresh)DBS.refresh()});
 $('units').innerHTML=UNITS.map(u=>`<button class="pill" type="button" data-u="${u.id}" aria-pressed="false">${esc(u.name)}</button>`).join('')+'';
 $('units').addEventListener('click',e=>{const b=e.target.closest('.pill');if(!b||!b.dataset.u||(U&&b.dataset.u===U.id))return;
@@ -1073,7 +1078,7 @@ let u0='fl';try{u0=localStorage.getItem('opname-unit')||'fl'}catch(e){}if(!UST[u
 useUnit(u0);
 /* ---- login: nama wajib isi + persetujuan perangkat + notifikasi email ---- */
 const H53=s=>{let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);return(4294967296*(2097151&b)+(a>>>0)).toString(36)};
-const PWH=H53('perintis2026');
+const PWH=H53('perintis2026'),LGK='opname-login';
 const APPS_SCRIPT_URL='https://script.google.com/macros/s/AKfycbyLl7p16a1CSTj2prCGzKjUDxeIEyJsWwaCG_Nu2EEIFV2eoDlB7onRJ0KvMyPnNaAljw/exec';
 const CABANG_NAME='Audit Sparepart';
 const NAMA_KATA_TERLARANG=["audit","sparepart","material","stock","stok","opname","admin","dashboard","perintis","perkasa","test","tes","nama"];
@@ -1095,6 +1100,16 @@ function _alamatDariKoordinat(lat,lng){return fetch('https://nominatim.openstree
 function _getDeviceId(){try{var id=localStorage.getItem('pp_device_id');if(!id||id==='undefined'||id==='null'){id=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2)+'-'+Math.random().toString(36).slice(2);localStorage.setItem('pp_device_id',id);}return id;}catch(e){return 'no-storage-'+Date.now()+'-'+Math.random().toString(36).slice(2);}}
 function _cekPerangkatSekali(nama,cabang,urlScript){return new Promise(function(resolve){var id=_getDeviceId();var cbName='_devcb_'+Date.now()+'_'+Math.floor(Math.random()*1e6);var done=false;var script=document.createElement('script');var timer=setTimeout(function(){if(!done){done=true;cleanup();resolve(null);}},9000);function cleanup(){clearTimeout(timer);try{delete window[cbName];}catch(e){window[cbName]=undefined;}if(script.parentNode)script.parentNode.removeChild(script);}window[cbName]=function(data){if(done)return;done=true;cleanup();resolve(data||null);};script.src=urlScript+'?action=cek&device='+encodeURIComponent(id)+'&nama='+encodeURIComponent(nama)+'&cabang='+encodeURIComponent(cabang)+'&callback='+cbName;script.onerror=function(){if(!done){done=true;cleanup();resolve(null);}};document.body.appendChild(script);});}
 function _cekPerangkat(nama,cabang,urlScript){return _cekPerangkatSekali(nama,cabang,urlScript).then(function(r){if(r)return r;return _cekPerangkatSekali(nama,cabang,urlScript);}).then(function(r){if(r)return r;return _cekPerangkatSekali(nama,cabang,urlScript);}).then(function(r){return r||{status:'error'};});}
+const lgOk=()=>{
+  try{if(sessionStorage.getItem(LGK)==='1'||localStorage.getItem(LGK)==='1')return true}catch(e){}
+  try{if(document.cookie.split(/;\s*/).indexOf(LGK+'=1')>=0)return true}catch(e){}
+  try{if(String(window.name).indexOf(LGK)>=0)return true}catch(e){}
+  return false};
+function lgSet(on){
+  try{if(on){sessionStorage.setItem(LGK,'1');localStorage.setItem(LGK,'1')}else{sessionStorage.removeItem(LGK);localStorage.removeItem(LGK)}}catch(e){}
+  try{document.cookie=LGK+'='+(on?'1; max-age=31536000':'; max-age=0')+'; path=/; SameSite=Lax'+(location.protocol==='https:'?'; Secure':'')}catch(e){}
+  try{const n=String(window.name).split('|').filter(x=>x&&x!==LGK);if(on)n.push(LGK);window.name=n.join('|')}catch(e){}
+}
 function sendLoginNotif(nama,cabang,pwTyped,loc){
   var _dev=_ambilPerangkat();
   _ambilGeoIP().then(function(geo){
@@ -1131,11 +1146,11 @@ $('lgForm').addEventListener('submit',async e=>{e.preventDefault();
     }
   }
   sendLoginNotif(u,CABANG_NAME,p,loc);
-  btn.disabled=false;lgHide();
+  btn.disabled=false;lgSet(true);lgHide();
 });
 $('lgEye').addEventListener('click',()=>{const i=$('lgPass');i.type=i.type==='password'?'text':'password'});
 
-document.body.appendChild($('login'));lgShow();
+document.body.appendChild($('login'));if(lgOk())lgHide();else lgShow();
 showSaved();showExport();
 (async()=>{try{DL=(window.claude&&await window.claude.use('downloads'))||null}catch(e){DL=null}showExport()})();
 initSync();
