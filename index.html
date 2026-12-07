@@ -292,7 +292,7 @@ function useUnit(id){
   document.querySelectorAll('#units .pill').forEach(p=>p.setAttribute('aria-pressed',String(p.dataset.u===id)));
   try{localStorage.setItem('opname-unit',id)}catch(e){}
 }
-function pull(s){ROWS=s.ROWS;DB=s.DB;cache=s.cache;st=s.st;ba=s.ba;synced=s.synced;PER=s.PER;PER_S=s.PER_S;LIVE=s.live;$('perS').textContent=PER_S}
+function pull(s){ROWS=s.ROWS;DB=s.DB;cache=s.cache;st=s.st;ba=s.ba;synced=s.synced;PER=s.PER;PER_S=s.PER_S;LIVE=s.live;$('perS').textContent=PER_S;$('h1').textContent='Stock '+s.u.name}
 const $=id=>document.getElementById(id);
 const fmt=v=>Number(v).toLocaleString('id-ID');
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
