@@ -45,6 +45,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--font)}
  <div><h1 id="h1">Stock GR Flamboyan</h1><div class="per">Per: <span id="perS"></span></div></div>
  <div class="st">
   <div class="row"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg></span><span id="live"></span><button id="refresh" class="btn" type="button"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg></span>Refresh</button></div>
+  <div class="saved" id="src"></div>
   <div class="saved" id="saved"></div>
  </div>
 </header>
@@ -318,7 +319,7 @@ const selTxt=v=>v===null?'':(v===0?'-':(v>0?'+':'')+fmt(v));
 const selCls=v=>v===null?'n':(v<0?'n neg':(v>0?'n pos':'n z'));
 function save(){try{localStorage.setItem(KEY,JSON.stringify(st));localStorage.setItem(KEY+'-t',hhmm())}catch(e){}showSaved();pushSoon()}
 function saveBa(){try{localStorage.setItem(BAKEY,JSON.stringify(ba))}catch(e){}pushSoon()}
-function showSaved(){let t='';try{t=localStorage.getItem(KEY+'-t')||''}catch(e){}$('saved').innerHTML=(SRC?esc(SRC)+((t||SYNC)?' · ':''):'')+(t?'Isian tersimpan <b>'+esc(t)+'</b>':'')+(SYNC?(t?' · ':'')+(SYNC==='ok'?'sinkron ke semua perangkat':SYNC==='off'?'<span class="warnx">sinkron tidak aktif di aplikasi/perangkat ini (isian hanya tersimpan di sini). Buka lewat file HTML mandiri atau browser claude.ai.</span>':SYNC==='err'?'<span class="warnx">sinkron gagal sementara (butuh internet; di halaman claude.ai pakai file HTML mandiri)</span>':'menyinkronkan…'):'')}
+function showSaved(){let t='';try{t=localStorage.getItem(KEY+'-t')||''}catch(e){}$('saved').innerHTML=(t?'Isian tersimpan <b>'+esc(t)+'</b>':'')+(SYNC?(t?' · ':'')+(SYNC==='ok'?'sinkron ke semua perangkat':SYNC==='off'?'<span class="warnx">sinkron tidak aktif di aplikasi/perangkat ini (isian hanya tersimpan di sini). Buka lewat file HTML mandiri atau browser claude.ai.</span>':SYNC==='err'?'<span class="warnx">sinkron gagal sementara (butuh internet; di halaman claude.ai pakai file HTML mandiri)</span>':'menyinkronkan…'):'')}
 function flash(t){$('msg').textContent=t;clearTimeout(flash.t);flash.t=setTimeout(()=>$('msg').textContent='',4000)}
 
 function base(t){
@@ -974,7 +975,7 @@ function load(manual){
   const s=UST[U.id];$('refresh').disabled=true;document.body.classList.add('busy');$('live').textContent='Memuat data live…';
   const done=src=>{if(U!==s.u)return;renderTabs();fillLok();render();
     const z=s.ROWS.filter(r=>!r.harga&&r.total>0).length;
-    SRC=s.live?'Sumber: Google Sheet "'+s.u.sheet+'" ('+fmt(s.ROWS.length)+' barang)':'Sumber: data tersimpan ('+fmt(s.ROWS.length)+' barang)';showSaved();
+    SRC=s.live?'Sumber: '+s.u.sheet+' ('+fmt(s.ROWS.length)+' barang)':'Sumber: data tersimpan ('+fmt(s.ROWS.length)+' barang)';$('src').textContent=SRC;s.src=SRC;
     $('live').innerHTML=(s.live?'Live · tersinkron <b>'+tglJam()+'</b> · otomatis tiap 2 menit':'Data per <b>'+PER+'</b> · '+src+' <b>'+hhmm()+'</b>')+(z?` · <span class="warnx">⚠ ${fmt(z)} barang tanpa Harga di sheet (nilai stock belum lengkap)</span>`:'');
     if(manual)flash(s.live?'Data terbaru dari Google Sheet dimuat.':'Data dimuat ulang.')};
   const stat=()=>Promise.all([STATIC('data-'+s.u.id+'.json'),STATIC('database-'+s.u.id+'.json')]).then(([j,d])=>{setData(s,d,false);done('dimuat');if(s.u.prog)loadProgStatic(s).catch(()=>{})});
@@ -1073,7 +1074,7 @@ $('refresh').addEventListener('click',()=>{load(true);if(!DBS)initSync();else if
 $('units').innerHTML=UNITS.map(u=>`<button class="pill" type="button" data-u="${u.id}" aria-pressed="false">${esc(u.name)}</button>`).join('')+'';
 $('units').addEventListener('click',e=>{const b=e.target.closest('.pill');if(!b||!b.dataset.u||(U&&b.dataset.u===U.id))return;
   useUnit(b.dataset.u);$('lok').value='';$('q').value='';mode='all';document.querySelectorAll('#flt .pill').forEach(p=>p.setAttribute('aria-pressed',String(p.dataset.m==='all')));
-  showSaved();if(UST[U.id].loaded){renderTabs();fillLok();render();$('live').innerHTML='Data per <b>'+PER+'</b> · dimuat sebelumnya'}else{$('live').textContent='Memuat data…';renderTabs();fillLok();render();load(false)}});
+  showSaved();$('src').textContent=UST[U.id].src||'';if(UST[U.id].loaded){renderTabs();fillLok();render();$('live').innerHTML='Data per <b>'+PER+'</b> · dimuat sebelumnya'}else{$('live').textContent='Memuat data…';renderTabs();fillLok();render();load(false)}});
 let u0='fl';try{u0=localStorage.getItem('opname-unit')||'fl'}catch(e){}if(!UST[u0])u0='fl';
 useUnit(u0);
 /* ---- login: nama wajib isi + persetujuan perangkat + notifikasi email ---- */
