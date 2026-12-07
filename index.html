@@ -214,16 +214,6 @@ select.act{max-width:230px}
   <div class="dtool"><input id="dq2" class="ctl q" type="search" placeholder="Cari kode, nama barang, atau lokasi" aria-label="Cari di detail"><div class="dinfo" id="dInfo"></div></div>
   <div class="dscroll"><table><thead id="dHead"></thead><tbody id="dBody"></tbody></table></div>
 </div>
-<div class="dlg gdlg" id="gasDlg" hidden role="dialog" aria-modal="true" aria-labelledby="gasT">
-  <div class="gbox">
-    <h2 id="gasT">Sinkron lewat Google Apps Script</h2>
-    <p class="gnote">Dipakai bila halaman dibuka sebagai file HTML mandiri (bukan di claude.ai). Isian dan data sheet dibaca dan disimpan lewat skrip di Google Sheet Anda.</p>
-    <label for="gasUrl">Alamat Web App</label><input id="gasUrl" class="ctl" type="url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off">
-    <label for="gasKey">Kunci</label><input id="gasKey" class="ctl" type="password" placeholder="kunci yang sama dengan di skrip" autocomplete="off">
-    <div class="gbtn"><button class="pill" id="gasTest" type="button">Tes koneksi</button><button class="pill" id="gasSave" type="button" aria-pressed="true">Simpan</button><button class="pill" id="gasDel" type="button">Hapus</button><button class="pill" id="gasClose" type="button">Tutup</button></div>
-    <div class="gnote" id="gasMsg" role="status"></div>
-  </div>
-</div>
 <section id="dbView" hidden>
  <div class="babar">
   <input id="dq" class="ctl q" type="search" placeholder="Cari di Database (kode, nama, lokasi)" aria-label="Cari di Database" style="flex:1 1 260px;max-width:420px">
@@ -321,7 +311,7 @@ const selTxt=v=>v===null?'':(v===0?'-':(v>0?'+':'')+fmt(v));
 const selCls=v=>v===null?'n':(v<0?'n neg':(v>0?'n pos':'n z'));
 function save(){try{localStorage.setItem(KEY,JSON.stringify(st));localStorage.setItem(KEY+'-t',hhmm())}catch(e){}showSaved();pushSoon()}
 function saveBa(){try{localStorage.setItem(BAKEY,JSON.stringify(ba))}catch(e){}pushSoon()}
-function showSaved(){let t='';try{t=localStorage.getItem(KEY+'-t')||''}catch(e){}$('saved').innerHTML=(t?'Isian tersimpan <b>'+esc(t)+'</b>':'')+(SYNC?(t?' · ':'')+(SYNC==='ok'?'sinkron ke semua perangkat':SYNC==='off'?'<span class="warnx">sinkron tidak aktif di aplikasi/perangkat ini (isian hanya tersimpan di sini). Pakai tombol Sinkron untuk menyambung ke Google Apps Script, atau buka lewat browser claude.ai.</span>':SYNC==='err'?'<span class="warnx">sinkron gagal sementara (cek koneksi, alamat, dan kunci skrip)</span>':'menyinkronkan…'):'')}
+function showSaved(){let t='';try{t=localStorage.getItem(KEY+'-t')||''}catch(e){}$('saved').innerHTML=(t?'Isian tersimpan <b>'+esc(t)+'</b>':'')+(SYNC?(t?' · ':'')+(SYNC==='ok'?'sinkron ke semua perangkat':SYNC==='off'?'<span class="warnx">sinkron tidak aktif di aplikasi/perangkat ini (isian hanya tersimpan di sini). Buka lewat file HTML mandiri atau browser claude.ai.</span>':SYNC==='err'?'<span class="warnx">sinkron gagal sementara (butuh internet; di halaman claude.ai pakai file HTML mandiri)</span>':'menyinkronkan…'):'')}
 function flash(t){$('msg').textContent=t;clearTimeout(flash.t);flash.t=setTimeout(()=>$('msg').textContent='',4000)}
 
 function base(t){
@@ -1034,8 +1024,8 @@ function watchUnit(s){
   },()=>{});
 }
 /* ---- sambungan Google Apps Script (untuk file HTML mandiri; di claude.ai fetch ke luar diblokir) ---- */
-let GASC=null;try{GASC=JSON.parse(localStorage.getItem('opname-gas')||'null')}catch(e){GASC=null}
-if(!(GASC&&GASC.url&&GASC.key))GASC=null;
+const GAS_URL0='https://script.google.com/macros/s/AKfycbyoYhYvZLy8P1SyhRyPS1NGkocFE-eqQAPZ8i1fb9qoc2HmOzz5XxZWFyRx6d-X3LnA/exec';
+let GASC={url:GAS_URL0,key:''};
 const gasUrl=(a,x)=>{const u=GASC.url.trim();return u+(u.indexOf('?')>=0?'&':'?')+new URLSearchParams({key:GASC.key,action:a,...(x||{})})};
 const gasGet=(a,x)=>fetch(gasUrl(a,x)).then(r=>r.json()).then(j=>{if(!j||!j.ok)throw new Error((j&&j.error)||'gagal');return j});
 const gasPost=b=>fetch(GASC.url.trim(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:GASC.key,...b})}).then(r=>r.json()).then(j=>{if(!j||!j.ok)throw new Error((j&&j.error)||'gagal');return j});
@@ -1059,21 +1049,10 @@ async function initSync(){
   SYNC='busy';showSaved();Object.values(UST).forEach(watchUnit);
 }
 $('refresh').addEventListener('click',()=>{load(true);if(!DBS)initSync()});
-$('units').innerHTML=UNITS.map(u=>`<button class="pill" type="button" data-u="${u.id}" aria-pressed="false">${esc(u.name)}</button>`).join('')+'<button class="pill out" type="button" id="gasBtn">Sinkron</button>';
+$('units').innerHTML=UNITS.map(u=>`<button class="pill" type="button" data-u="${u.id}" aria-pressed="false">${esc(u.name)}</button>`).join('')+'';
 $('units').addEventListener('click',e=>{const b=e.target.closest('.pill');if(!b||!b.dataset.u||(U&&b.dataset.u===U.id))return;
   useUnit(b.dataset.u);$('lok').value='';$('q').value='';mode='all';document.querySelectorAll('#flt .pill').forEach(p=>p.setAttribute('aria-pressed',String(p.dataset.m==='all')));
   showSaved();if(UST[U.id].loaded){renderTabs();fillLok();render();$('live').innerHTML='Data per <b>'+PER+'</b> · dimuat sebelumnya'}else{$('live').textContent='Memuat data…';renderTabs();fillLok();render();load(false)}});
-const GAS_URL0='https://script.google.com/macros/s/AKfycbyoYhYvZLy8P1SyhRyPS1NGkocFE-eqQAPZ8i1fb9qoc2HmOzz5XxZWFyRx6d-X3LnA/exec';
-$('gasBtn').addEventListener('click',()=>{$('gasUrl').value=GASC?GASC.url:GAS_URL0;$('gasKey').value=GASC?GASC.key:'';$('gasMsg').textContent=GASC?'Tersambung ke skrip (tersimpan di perangkat ini).':'Belum disambungkan. Isi kunci, lalu Tes koneksi.';$('gasDlg').hidden=false});
-$('gasClose').addEventListener('click',()=>{$('gasDlg').hidden=true});
-$('gasDlg').addEventListener('click',e=>{if(e.target===$('gasDlg'))$('gasDlg').hidden=true});
-$('gasTest').addEventListener('click',async()=>{const u=$('gasUrl').value.trim(),k=$('gasKey').value.trim();if(!u||!k){$('gasMsg').textContent='Isi alamat dan kunci dulu.';return}
-  const old=GASC;GASC={url:u,key:k};$('gasMsg').textContent='Menguji…';
-  try{await gasGet('ping');$('gasMsg').textContent='Berhasil tersambung. Klik Simpan lalu halaman dimuat ulang.'}catch(e){$('gasMsg').textContent='Gagal tersambung: '+(e&&e.message?e.message:'cek alamat, kunci, dan koneksi')+'. Di halaman claude.ai sambungan ke luar diblokir; pakai file HTML mandiri.'}
-  GASC=old});
-$('gasSave').addEventListener('click',()=>{const u=$('gasUrl').value.trim(),k=$('gasKey').value.trim();if(!u||!k){$('gasMsg').textContent='Isi alamat dan kunci dulu.';return}
-  try{localStorage.setItem('opname-gas',JSON.stringify({url:u,key:k}))}catch(e){}location.reload()});
-$('gasDel').addEventListener('click',()=>{try{localStorage.removeItem('opname-gas')}catch(e){}location.reload()});
 let u0='fl';try{u0=localStorage.getItem('opname-unit')||'fl'}catch(e){}if(!UST[u0])u0='fl';
 useUnit(u0);
 /* ---- login (penghalang tampilan; bukan pengamanan data) ---- */
