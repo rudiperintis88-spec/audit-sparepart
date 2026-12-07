@@ -609,7 +609,7 @@ async function loadProg(s){
       const sh=findK(unwrap(r2),'sheets'),rd=sh&&sh[0]&&sh[0].data&&sh[0].data[0]&&sh[0].data[0].rowData;
       if(Array.isArray(rd))raw=rd.map(r=>{const v=r&&r.values&&r.values[0]&&r.values[0].effectiveValue;return v?(v.numberValue!==undefined?v.numberValue:v.stringValue):undefined})}catch(e){raw=null}
   }else if(GASC){
-    const j=await gasGet('sheet',{name:s.u.prog});vals=j.values;raw=(j.rawB||[]).map(v=>v===''||v==null?undefined:v)
+    const j=await gasPost({aksi:'sheet',nama:s.u.prog});vals=j.values;raw=(j.rawB||[]).map(v=>v===''||v==null?undefined:v)
   }else throw new Error('mcp');
   const rows=[];
   vals.forEach((r,i)=>{r=r||[];if(!ISNO.test(String(r[0]||'').trim())||!String(r[1]||'').trim())return;
@@ -958,7 +958,7 @@ async function liveLoad(s){
   if(MCP===null){try{MCP=(window.claude&&await window.claude.use('mcp'))||false}catch(e){MCP=false}}
   let res;
   if(MCP)res=await MCP.callTool('Google Sheets','get_values',{spreadsheetId:SHEET_ID,range:"'"+s.u.sheet+"'!A1:N3000"});
-  else if(GASC){const j=await gasGet('sheet',{name:s.u.sheet});res={payload:{values:j.values}}}
+  else if(GASC){const j=await gasPost({aksi:'sheet',nama:s.u.sheet});res={payload:{values:j.values}}}
   else throw new Error('mcp');
   setData(s,liveRows(res),true);
   if(s.u.prog)loadProg(s).catch(()=>loadProgStatic(s)).catch(()=>{});
@@ -971,7 +971,7 @@ function load(manual){
     if(manual)flash(s.live?'Data terbaru dari Google Sheet dimuat.':'Data dimuat ulang.')};
   const stat=()=>Promise.all([STATIC('data-'+s.u.id+'.json'),STATIC('database-'+s.u.id+'.json')]).then(([j,d])=>{setData(s,d,false);done('dimuat');if(s.u.prog)loadProgStatic(s).catch(()=>{})});
   let why='';
-  const WHY=e=>{const m=String(e&&e.message||e||'');return /^mcp$/.test(m)?'sambungan Google Sheet tidak tersedia di aplikasi ini':/kunci/.test(m)?'skrip lama masih terpasang (pasang skrip versi baru)':/abort/i.test(m)?'skrip Google tidak menjawab (waktu habis)':'tidak bisa terhubung ke Google Sheet (di halaman claude.ai sambungan ke luar dibatasi; pakai file HTML mandiri)'};
+  const WHY=e=>{const m=String(e&&e.message||e||'');return /^mcp$/.test(m)?'sambungan Google Sheet tidak tersedia di aplikasi ini':/aksi|permintaan/.test(m)?'skrip lama masih terpasang (pasang skrip versi baru)':/abort/i.test(m)?'skrip Google tidak menjawab (waktu habis)':'tidak bisa terhubung ke Google Sheet (di halaman claude.ai sambungan ke luar dibatasi; pakai file HTML mandiri)'};
   return (manual||s.live||MCP||GASC?liveLoad(s).then(()=>done('sinkron Google Sheet')):Promise.reject()).catch(e=>{why=WHY(e);return stat().then(()=>{if(U===s.u){$('live').innerHTML+=' · <span class="warnx">⚠ data terbaru gagal diambil: '+esc(why)+'. Yang tampil data tersimpan.</span>';if(manual)flash('Gagal mengambil data terbaru: '+why)}})})
    .catch(()=>{if(U===s.u)$('live').textContent='Data stok gagal dimuat';flash('Data gagal dimuat. Klik Refresh untuk mencoba lagi.')})
    .finally(()=>{$('refresh').disabled=false});
@@ -982,6 +982,7 @@ const EMB={"data-am.json":[{"no":1,"kode":"23210-BZ270","prod":"","kat":"PART","
 const norm=s=>JSON.stringify({o:(s&&s.o!==undefined)?s.o:null,k:(s&&s.k)||'',a:(s&&s.a)||'',g:(s&&s.g)||''});
 const hasData=s=>!!s&&(s.o!==null&&s.o!==undefined&&s.o!==''||s.k||s.a||s.g);
 const cn=u=>u.legacy?'opname':'opname-'+u.id,bdoc=u=>u.legacy?'ba/main':'ba/'+u.id;
+const metaOf=(s,no)=>{const r=s.ROWS.find(x=>String(x.no)===String(no));let by='';try{by=localStorage.getItem('opname-user')||''}catch(e){}return{u:s.u.name,no:Number(no),kode:r?r.kode:'',nama:r?r.nama:'',fis:r?r.fis:0,oleh:by}};
 function pushSoon(){if(!DBS)return;clearTimeout(pushT);pushT=setTimeout(pushNow,700)}
 async function pushNow(){
   if(!DBS||pushing){if(DBS)pushT=setTimeout(pushNow,700);return}
@@ -990,7 +991,7 @@ async function pushNow(){
     for(const s of Object.values(UST)){
       for(const no of Object.keys(s.st)){
         const n=norm(s.st[no]);if(s.synced[no]===n||(s.synced[no]===undefined&&!hasData(s.st[no])))continue;
-        s.synced[no]=n;await DBS.doc(cn(s.u)+'/n'+no).set(JSON.parse(n));
+        s.synced[no]=n;await DBS.doc(cn(s.u)+'/n'+no).set(JSON.parse(n),metaOf(s,no));
       }
       const b=JSON.stringify({kota:s.ba.kota,tgl:s.ba.tgl,disc:s.ba.disc,ttd:s.ba.ttd||{}});
       if(b!==s.baSynced){s.baSynced=b;await DBS.doc(bdoc(s.u)).set(JSON.parse(b))}
@@ -1004,6 +1005,7 @@ document.addEventListener('focusout',()=>{if(pendRender){pendRender=false;setTim
 function watchUnit(s){
   let first=true;const u=s.u;
   DBS.collection(cn(u)).onSnapshot(snap=>{
+    if(SYNC==='err'){SYNC='ok';showSaved()}
     if(snap.metadata.fromCache&&first)return;
     let ch=false;const ids=new Set(),S=s.st,Y=s.synced;
     snap.docs.forEach(d=>{
@@ -1027,20 +1029,26 @@ function watchUnit(s){
 }
 /* ---- sambungan Google Apps Script (untuk file HTML mandiri; di claude.ai fetch ke luar diblokir) ---- */
 const GAS_URL0='https://script.google.com/macros/s/AKfycbyoYhYvZLy8P1SyhRyPS1NGkocFE-eqQAPZ8i1fb9qoc2HmOzz5XxZWFyRx6d-X3LnA/exec';
-let GASC={url:GAS_URL0,key:''};
-const gasUrl=(a,x)=>{const u=GASC.url.trim();return u+(u.indexOf('?')>=0?'&':'?')+new URLSearchParams({key:GASC.key,action:a,...(x||{})})};
-
-const gasGet=(a,x)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),20000);return fetch(gasUrl(a,x),{signal:c.signal}).finally(()=>clearTimeout(t)).then(r=>r.json()).then(j=>{if(!j||!j.ok)throw new Error((j&&j.error)||'gagal');return j})};
-const gasPost=b=>fetch(GASC.url.trim(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:GASC.key,...b})}).then(r=>r.json()).then(j=>{if(!j||!j.ok)throw new Error((j&&j.error)||'gagal');return j});
+let GASC={url:GAS_URL0};
+const gasPost=b=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),25000);
+  return fetch(GASC.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(b),signal:c.signal}).finally(()=>clearTimeout(t))
+   .then(r=>r.json()).then(j=>{if(!j||!j.ok)throw new Error((j&&j.pesan)||'gagal');return j})};
 function mkGas(){
-  const W=[];let docs={},timer=null,busy=false,infl=0,last=0;
+  const W=[];let docs={},pend={},pmeta={},timer=null,busy=false,again=false;
   const fire=()=>W.forEach(w=>{if(w.kind==='col'){const pre=w.path+'/';w.cb({metadata:{fromCache:false},docs:Object.keys(docs).filter(k=>k.indexOf(pre)===0).map(k=>({id:k.slice(pre.length),data:()=>docs[k]}))})}else{const d=docs[w.path];w.cb({exists:!!d,data:()=>d})}});
-  async function poll(){if(busy||infl>0||Date.now()-last<4000)return;busy=true;
-    try{const j=await gasGet('all');if(infl===0&&Date.now()-last>=4000){docs=j.docs||{};fire()}}catch(e){W.forEach(w=>w.err&&w.err(e))}busy=false}
-  const sched=()=>{if(timer)return;setTimeout(poll,50);timer=setInterval(poll,10000);window.addEventListener('focus',poll)};
+  async function run(){
+    if(busy){again=true;return}busy=true;
+    const set=pend,meta=pmeta;pend={};pmeta={};
+    try{const j=await gasPost({aksi:'sinkron',set,meta});const d={};
+      Object.keys(j.data||{}).forEach(k=>{try{d[k]=JSON.parse(j.data[k])}catch(e){}});
+      Object.keys(pend).forEach(k=>{try{d[k]=JSON.parse(pend[k])}catch(e){}});
+      docs=d;fire()}
+    catch(e){Object.keys(set).forEach(k=>{if(!(k in pend)){pend[k]=set[k];if(meta[k])pmeta[k]=meta[k]}});W.forEach(w=>w.err&&w.err(e))}
+    busy=false;if(again){again=false;setTimeout(run,300)}}
+  const sched=()=>{if(timer)return;setTimeout(run,50);timer=setInterval(run,10000);window.addEventListener('focus',run)};
   return{
-    refresh:()=>{last=0;poll()},
-    doc:p=>({set:o=>{infl++;last=Date.now();return gasPost({action:'set',path:p,data:o}).then(()=>{docs[p]=o}).finally(()=>{infl--;last=Date.now()})},onSnapshot:(cb,err)=>{W.push({kind:'doc',path:p,cb,err});sched()}}),
+    refresh:()=>run(),
+    doc:p=>({set:(o,m)=>{pend[p]=JSON.stringify(o);if(m)pmeta[p]=m;docs[p]=o;run();return Promise.resolve()},onSnapshot:(cb,err)=>{W.push({kind:'doc',path:p,cb,err});sched()}}),
     collection:p=>({onSnapshot:(cb,err)=>{W.push({kind:'col',path:p,cb,err});sched()}})
   };
 }
