@@ -970,7 +970,9 @@ function load(manual){
     $('live').innerHTML='Data per <b>'+PER+'</b> · '+src+' <b>'+hhmm()+'</b>'+(z?` · <span class="warnx">⚠ ${fmt(z)} barang tanpa Harga di sheet (nilai stock belum lengkap)</span>`:'');
     if(manual)flash(s.live?'Data terbaru dari Google Sheet dimuat.':'Data dimuat ulang.')};
   const stat=()=>Promise.all([STATIC('data-'+s.u.id+'.json'),STATIC('database-'+s.u.id+'.json')]).then(([j,d])=>{setData(s,d,false);done('dimuat');if(s.u.prog)loadProgStatic(s).catch(()=>{})});
-  return (manual||s.live||MCP||GASC?liveLoad(s).then(()=>done('sinkron Google Sheet')):Promise.reject()).catch(()=>stat())
+  let why='';
+  const WHY=e=>{const m=String(e&&e.message||e||'');return /^mcp$/.test(m)?'sambungan Google Sheet tidak tersedia di aplikasi ini':/kunci/.test(m)?'skrip lama masih terpasang (pasang skrip versi baru)':/abort/i.test(m)?'skrip Google tidak menjawab (waktu habis)':'tidak bisa terhubung ke Google Sheet (di halaman claude.ai sambungan ke luar dibatasi; pakai file HTML mandiri)'};
+  return (manual||s.live||MCP||GASC?liveLoad(s).then(()=>done('sinkron Google Sheet')):Promise.reject()).catch(e=>{why=WHY(e);return stat().then(()=>{if(U===s.u){$('live').innerHTML+=' · <span class="warnx">⚠ data terbaru gagal diambil: '+esc(why)+'. Yang tampil data tersimpan.</span>';if(manual)flash('Gagal mengambil data terbaru: '+why)}})})
    .catch(()=>{if(U===s.u)$('live').textContent='Data stok gagal dimuat';flash('Data gagal dimuat. Klik Refresh untuk mencoba lagi.')})
    .finally(()=>{$('refresh').disabled=false});
 }
@@ -1027,7 +1029,8 @@ function watchUnit(s){
 const GAS_URL0='https://script.google.com/macros/s/AKfycbyoYhYvZLy8P1SyhRyPS1NGkocFE-eqQAPZ8i1fb9qoc2HmOzz5XxZWFyRx6d-X3LnA/exec';
 let GASC={url:GAS_URL0,key:''};
 const gasUrl=(a,x)=>{const u=GASC.url.trim();return u+(u.indexOf('?')>=0?'&':'?')+new URLSearchParams({key:GASC.key,action:a,...(x||{})})};
-const gasGet=(a,x)=>fetch(gasUrl(a,x)).then(r=>r.json()).then(j=>{if(!j||!j.ok)throw new Error((j&&j.error)||'gagal');return j});
+
+const gasGet=(a,x)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),20000);return fetch(gasUrl(a,x),{signal:c.signal}).finally(()=>clearTimeout(t)).then(r=>r.json()).then(j=>{if(!j||!j.ok)throw new Error((j&&j.error)||'gagal');return j})};
 const gasPost=b=>fetch(GASC.url.trim(),{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({key:GASC.key,...b})}).then(r=>r.json()).then(j=>{if(!j||!j.ok)throw new Error((j&&j.error)||'gagal');return j});
 function mkGas(){
   const W=[];let docs={},timer=null,busy=false,infl=0,last=0;
@@ -1036,6 +1039,7 @@ function mkGas(){
     try{const j=await gasGet('all');if(infl===0&&Date.now()-last>=4000){docs=j.docs||{};fire()}}catch(e){W.forEach(w=>w.err&&w.err(e))}busy=false}
   const sched=()=>{if(timer)return;setTimeout(poll,50);timer=setInterval(poll,10000);window.addEventListener('focus',poll)};
   return{
+    refresh:()=>{last=0;poll()},
     doc:p=>({set:o=>{infl++;last=Date.now();return gasPost({action:'set',path:p,data:o}).then(()=>{docs[p]=o}).finally(()=>{infl--;last=Date.now()})},onSnapshot:(cb,err)=>{W.push({kind:'doc',path:p,cb,err});sched()}}),
     collection:p=>({onSnapshot:(cb,err)=>{W.push({kind:'col',path:p,cb,err});sched()}})
   };
@@ -1048,7 +1052,7 @@ async function initSync(){
   if(!DBS){SYNC='off';showSaved();if(syncTry++<3)setTimeout(initSync,15000);return}
   SYNC='busy';showSaved();Object.values(UST).forEach(watchUnit);
 }
-$('refresh').addEventListener('click',()=>{load(true);if(!DBS)initSync()});
+$('refresh').addEventListener('click',()=>{load(true);if(!DBS)initSync();else if(DBS.refresh)DBS.refresh()});
 $('units').innerHTML=UNITS.map(u=>`<button class="pill" type="button" data-u="${u.id}" aria-pressed="false">${esc(u.name)}</button>`).join('')+'';
 $('units').addEventListener('click',e=>{const b=e.target.closest('.pill');if(!b||!b.dataset.u||(U&&b.dataset.u===U.id))return;
   useUnit(b.dataset.u);$('lok').value='';$('q').value='';mode='all';document.querySelectorAll('#flt .pill').forEach(p=>p.setAttribute('aria-pressed',String(p.dataset.m==='all')));
