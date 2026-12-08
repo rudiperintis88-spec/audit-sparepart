@@ -265,7 +265,7 @@ const COLS=[['no','No.','n'],['kode','Kode Barang',''],['prod','Product',''],['k
 const BACOLS=[['No.','n'],['Kode Barang',''],['Merk',''],['Jenis',''],['Nama Barang',''],['Satuan',''],['Harga','n'],['Total','n'],['Mutasi','n'],['Canvas','n'],['Issued','n'],['Fisik','n'],['Opname','n'],['Selisih','n'],['Lokasi','']];
 let KEY='',BAKEY='',CLOSING='';
 const TUTUP={so:'Demikian Berita Acara Stock Opname ini dibuat berdasarkan hasil pemeriksaan fisik dengan keadaan yang sebenarnya, untuk dipergunakan sebagaimana mestinya.',
- st:'Demikian Berita Acara Serah Terima ini dibuat dengan sebenarnya. Barang tersebut di atas telah diserahkan dan diterima sesuai jumlah dan kondisi yang tercantum, dan sejak tanggal serah terima menjadi tanggung jawab pihak penerima, untuk dipergunakan sebagaimana mestinya.'};
+ st:'Demikian Berita Acara Serah Terima ini dibuat dengan sebenarnya. Barang tersebut di atas telah diserahkan dan diterima sesuai jumlah dan kondisi yang tercantum, dan sejak tanggal serah terima menjadi tanggung jawab pihak penerima. Berita Acara ini dapat dipergunakan sebagaimana mestinya.'};
 const closing=()=>ba.jenis==='st'?TUTUP.st:TUTUP.so;
 const MON=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
 const TT=(a1,a2,kb,adm,wh)=>[['Rudi','Internal Audit'],[a2,'Internal Audit'],[kb,'Kepala Bengkel'],[adm,'Administrasi Head'],...[0,1,2].map(i=>wh[i]||['',''])];
