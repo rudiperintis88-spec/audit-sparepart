@@ -431,7 +431,7 @@ function slCalc(k){
   Object.values(gm).forEach(m=>{if(m.length<2){m.forEach(r=>r.grp=0);return}
     const net=m.reduce((a,r)=>a+r.sh,0);m.forEach(r=>{r.grp=m.length;r.net=net;r.act=net<0?'tanggung':'lebih'})});
   const out=[],done=new Set();
-  G.forEach(g=>raw.filter(r=>r.act===g).forEach(r=>{
+  G.forEach(g=>(g==='pinjam'?byPjm(raw.filter(r=>r.act===g),r=>r.pjm):raw.filter(r=>r.act===g)).forEach(r=>{
     if(done.has(r.no))return;
     if(r.grp>1){gm[r.g].forEach(x=>{done.add(x.no);out.push(x)})}else{done.add(r.no);out.push(r)}}));
   out.forEach((r,i)=>{r.n=i+1;r.I=0;r.J=0;r.K=0;r.L=0;r.T=0;r.span=1});
@@ -448,6 +448,7 @@ function slCalc(k){
   const rp=part?Math.abs(tg.reduce((a,r)=>a+(r.span?r.L:0),0)):tg.reduce((a,r)=>a+(r.span?Math.abs(r.T):0),0);
   return{rows:out,T,rp,part};
 }
+const byPjm=(m,f)=>{const o=[];m.forEach(r=>{const n=String(f(r)||'').trim().toLowerCase();if(n&&o.indexOf(n)<0)o.push(n)});const rk=r=>{const n=String(f(r)||'').trim().toLowerCase();return n?o.indexOf(n):o.length};return m.map((r,i)=>[r,i]).sort((a,b)=>rk(a[0])-rk(b[0])||a[1]-b[1]).map(x=>x[0])};
 const pjmTxt=m=>{const o={};m.forEach(r=>{const n=r.pjm||'(nama belum diisi)';o[n]=(o[n]||0)+1});return Object.keys(o).map(n=>n+(o[n]>1?' ('+o[n]+' item)':'')).join(', ')};
 const pinjamNote=(k,m)=>`Total ${m.length} Item ${kindName(k)} dipinjam dan belum dikembalikan (peminjam: ${pjmTxt(m)})`;
 function slNotes(k,c){
@@ -546,7 +547,7 @@ function baData(k){
   const b=getBase(k);
   const am={};slCalc(k).rows.forEach(r=>am[r.no]=r.act);
   const act=r=>am[r.no]||'',G=['lebih','salah','pinjam','tanggung'];
-  const list=[...b.filter(r=>!act(r)),...G.flatMap(g=>b.filter(r=>act(r)===g))].map((r,i)=>({...r,seq:i+1,act:act(r),sel:selOf(r),op:opOf(r),pjm:String((st[r.no]&&st[r.no].p)||'').trim()}));
+  const list=[...b.filter(r=>!act(r)),...G.flatMap(g=>g==='pinjam'?byPjm(b.filter(r=>act(r)===g),r=>st[r.no]&&st[r.no].p):b.filter(r=>act(r)===g))].map((r,i)=>({...r,seq:i+1,act:act(r),sel:selOf(r),op:opOf(r),pjm:String((st[r.no]&&st[r.no].p)||'').trim()}));
   const notes=[];
   G.forEach(g=>{const m=list.filter(r=>r.act===g);if(!m.length)return;
     const rng=m.length===1?String(m[0].seq):m[0].seq+'-'+m[m.length-1].seq;
