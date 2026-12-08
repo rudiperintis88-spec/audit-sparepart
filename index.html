@@ -293,7 +293,7 @@ const UNITS=[
   title:k=>`Stock Opname ${kindName(k)} Otoxpert di PT. Perintis Perkasa (Tritura)`,
   ttd:{material:TT('Rudi','','Edi Purwanto','Rohani',[['Singgih Fedryan','Warehouse Sparepart']]),part:TT('Rudi','','Edi Purwanto','Rohani',[['Singgih Fedryan','Warehouse Sparepart']])}}
 ];
-const ACT={lebih:'Stock lebih (penyesuaian)',salah:'Salah pengeluaran (penyesuaian)',pinjam:'Pinjaman (belum kembali)',tanggung:'Dipertanggungjawabkan'};
+const ACT={lebih:'Stock lebih (penyesuaian)',salah:'Salah pengeluaran (penyesuaian)',tanggung:'Dipertanggungjawabkan',pinjam:'Pinjaman (belum kembali)'};
 let SYNC='',DBS=null,synced={},pushT=null,pushing=false,pendRender=false,ROWS=[],DB=[],tab='semua',mode='all',st={},view=[],cache={},armed=false,DL=null,ba={kota:'Medan',tgl:'2026-12-07',disc:15,ttd:{}};
 const UST={};let U=null;
 const loadLS=(key,def)=>{try{const j=JSON.parse(localStorage.getItem(key)||'null');return j&&typeof j==='object'?j:def}catch(e){return def}};
@@ -424,7 +424,7 @@ function renderDb(){
 /* ---- Selisih Stock: nominal selisih per barang (Harga x Selisih), disc untuk yang dipertanggungjawabkan ---- */
 const SLH={part:['No','Kode Barang','Jenis','Nama Barang','Satuan','Harga','Selisih','Selisih Harga','Total','Disc','Total Disc','Total'],material:['No','Kode Barang','Kategori','Nama Barang','Satuan','Harga','Selisih','Total','Keterangan']};
 function slCalc(k){
-  const b=getBase(k),G=['lebih','salah','tanggung','pinjam'],part=k!=='material',d=(Number(ba.disc)||0)/100;
+  const b=getBase(k),G=['lebih','salah','pinjam','tanggung'],part=k!=='material',d=(Number(ba.disc)||0)/100;
   const raw=b.filter(r=>actOf(r)).map(r=>({...r,act:actOf(r),sel:selOf(r),sh:selOf(r)*r.harga,g:String((st[r.no]&&st[r.no].g)||'').trim(),ket:(st[r.no]&&st[r.no].k)||'',pjm:String((st[r.no]&&st[r.no].p)||'').trim()}));
   raw.forEach(r=>{if(r.act==='pinjam')r.ket='Dipinjam oleh '+(r.pjm||'(nama belum diisi)')+(r.ket?' - '+r.ket:'')});
   const gm={};raw.forEach(r=>{if(r.g&&r.act!=='pinjam')(gm[r.g]=gm[r.g]||[]).push(r)});
@@ -452,7 +452,7 @@ const pjmTxt=m=>{const o={};m.forEach(r=>{const n=r.pjm||'(nama belum diisi)';o[
 const pinjamNote=(k,m)=>`Total ${m.length} Item ${kindName(k)} dipinjam dan belum dikembalikan (peminjam: ${pjmTxt(m)})`;
 function slNotes(k,c){
   const out=[];
-  ['lebih','salah','tanggung','pinjam'].forEach(g=>{const m=c.rows.filter(r=>r.act===g);if(!m.length)return;
+  ['lebih','salah','pinjam','tanggung'].forEach(g=>{const m=c.rows.filter(r=>r.act===g);if(!m.length)return;
     const rng=m.length===1?String(m[0].n):m[0].n+'-'+m[m.length-1].n;
     out.push([rng,g==='pinjam'?pinjamNote(k,m):g==='tanggung'?`Total ${m.length} Item (Harga Rp ${fmt(c.rp)} akan dipertanggung jawabkan oleh pihak ${k==='material'?'material':'partman'})`:`Total ${m.length} Item ${kindName(k)} akan dilakukan Penyesuaian Stock (karena ${g==='lebih'?'stock lebih':'salah pengeluaran barang'})`])});
   return out;
@@ -545,7 +545,7 @@ function pdfSL(doc,k){
 function baData(k){
   const b=getBase(k);
   const am={};slCalc(k).rows.forEach(r=>am[r.no]=r.act);
-  const act=r=>am[r.no]||'',G=['lebih','salah','tanggung','pinjam'];
+  const act=r=>am[r.no]||'',G=['lebih','salah','pinjam','tanggung'];
   const list=[...b.filter(r=>!act(r)),...G.flatMap(g=>b.filter(r=>act(r)===g))].map((r,i)=>({...r,seq:i+1,act:act(r),sel:selOf(r),op:opOf(r),pjm:String((st[r.no]&&st[r.no].p)||'').trim()}));
   const notes=[];
   G.forEach(g=>{const m=list.filter(r=>r.act===g);if(!m.length)return;
