@@ -900,6 +900,15 @@ $('tbl').addEventListener('input',e=>{
   else st[no].k=el.value;
   save();
 });
+/* Enter di kolom isian -> pindah ke kolom yang sama di baris bawahnya */
+function nextCell(el){const cls=['op','ket','grp'].find(c=>el.classList.contains(c));if(!cls)return null;
+  for(let tr=el.closest('tr')&&el.closest('tr').nextElementSibling;tr;tr=tr.nextElementSibling){const n=tr.querySelector('input.cell.'+cls+':not([disabled])');if(n)return n}return null}
+function onEnter(e){if(e.key!=='Enter'||e.isComposing)return;const el=e.target;if(!el.matches||!el.matches('input.cell'))return;e.preventDefault();
+  const nx=nextCell(el),no=nx&&nx.dataset.no,cls=['op','ket','grp'].find(c=>el.classList.contains(c));
+  if(!nx){el.blur();return}
+  if(el.classList.contains('grp')){el.blur();setTimeout(()=>{const t=document.querySelector('#slPaper input.cell.grp[data-no="'+no+'"]');if(t){t.focus();t.select&&t.select()}},0);return}
+  nx.focus();if(nx.select)nx.select();if(nx.scrollIntoView)nx.scrollIntoView({block:'nearest'})}
+$('tbl').addEventListener('keydown',onEnter);$('slPaper').addEventListener('keydown',onEnter);
 $('dq').addEventListener('input',renderDb);
 $('slPaper').addEventListener('change',e=>{const el=e.target,no=el.dataset&&el.dataset.no;if(!no)return;
   if(el.classList.contains('act')){st[no]=st[no]||{};st[no].a=el.value;save();render()}
