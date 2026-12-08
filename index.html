@@ -179,6 +179,7 @@ body.busy .st .ic svg{animation:spin .9s linear infinite}
 .paper thead th{position:static}
 .paper tr.sel td{background:var(--selbg)}
 .paper tr.tot td{font-weight:600;background:var(--hl);border-top:2px solid var(--accent)}
+.paper tr.tot td:first-child[colspan],tfoot td:first-child[colspan]{text-align:center}
 .paper .per{margin:14px 0 8px;color:var(--mute)}
 .notes{max-width:820px;margin-top:6px}
 .notes table{min-width:0;width:100%}
@@ -503,11 +504,11 @@ function slAoa(k){
   const S=(col,v)=>n?sumc(col,a,b,v):v;
   tot[6]=S('G',c.T.sel);
   if(c.part){tot[7]=S('H',c.T.sh);tot[8]=S('I',c.T.I);tot[10]=S('K',c.T.K);tot[11]=S('L',c.T.L)}else tot[7]=S('H',c.T.T);
-  A.push(tot);mg(tr,0,5);ST.push({r:tr,c1:0,c2:W-1,s:{font:{bold:true},border:BD}});ST.push({r:tr,c1:6,c2:11,s:{font:{bold:true},border:BD,numFmt:'#,##0',alignment:{horizontal:'right'}}});
+  A.push(tot);mg(tr,0,5);ST.push({r:tr,c1:0,c2:W-1,s:{font:{bold:true},border:BD}});ST.push({r:tr,c1:0,c2:0,s:{alignment:{horizontal:'center',vertical:'center'}}});ST.push({r:tr,c1:6,c2:11,s:{font:{bold:true},border:BD,numFmt:'#,##0',alignment:{horizontal:'right'}}});
   A.push([]);const nh=A.length;A.push(['No','Note']);mg(nh,1,W-1);ST.push({r:nh,c1:0,c2:W-1,s:{font:{bold:true}}});
   (nt.length?nt:[['','Belum ada selisih opname.']]).forEach(x=>{const r=A.length;A.push([x[0],x[1]]);mg(r,1,W-1);
     ST.push({r,c1:0,c2:W-1,s:{alignment:{vertical:'top',wrapText:true}}});ST.push({r,c1:0,c2:0,s:{alignment:{horizontal:'center',vertical:'top'}}});ROWH[r]=Math.max(18,Math.ceil(String(x[1]).length/110)*16)});
-  A.push([]);const cl=A.length;A.push([closing()]);mg(cl,0,W-1);A.push([]);
+  A.push([]);const cl=A.length;A.push([closing()]);mg(cl,0,W-1);ST.push({r:cl,c1:0,c2:0,s:{alignment:{wrapText:true,vertical:'top'}}});ROWH[cl]=Math.max(16,Math.ceil(closing().length/120)*15);A.push([]);
   const SCW=c.part?[5,16,8,28,8,11,9,13,13,7,13,13]:[5,17,11,28,8,11,10,13,14,14,14,14],SM=sigModel(k),PP=[].concat(...SM.map(g=>g.p)),bl=(PP.length===6&&SM.every(g=>g.p.length===2))?[[0,1],[2,3],[4,5],[6,7],[8,9],[10,11]]:sigSpans(W,SCW,PP.length);let pi=0;const gr=SM.map(g=>{const f=bl[pi],l=bl[pi+g.p.length-1];pi+=g.p.length;return[f[0],l[1]]});
   const city=A.length;A.push(blank());A[city][6]=`${ba.kota}, ${dLong()}`;mg(city,6,11);ST.push({r:city,c1:6,c2:11,s:{alignment:{horizontal:'center'}}});A.push([]);
   const lab=A.length,lr=blank();SM.forEach((g,i)=>{lr[gr[i][0]]=g.lab;if(gr[i][1]>gr[i][0])mg(lab,gr[i][0],gr[i][1])});
@@ -529,7 +530,7 @@ function pdfSL(doc,k){
       if(r.act!=='tanggung')b.push('0','0%','0','0');
       else if(r.span){const o=r.span>1?{rowSpan:r.span}:{};[fmt(r.I),pct(r.J),fmt(r.K),fmt(r.L)].forEach(v=>b.push({content:v,...o,styles:R}))}}
     else{if(r.span)b.push({content:fmt(r.T),rowSpan:r.span>1?r.span:1,styles:R});b.push(r.ket)}return b});
-  const T=c.T,foot=c.part?[['Grand Total','','','','','',selTxt(T.sel),fmt(T.sh),fmt(T.I),'',fmt(T.K),fmt(T.L)]]:[['Grand Total','','','','','',selTxt(T.sel),fmt(T.T),'']];
+  const T=c.T,GT={content:'Grand Total',colSpan:6,styles:{halign:'center'}},foot=c.part?[[GT,selTxt(T.sel),fmt(T.sh),fmt(T.I),'',fmt(T.K),fmt(T.L)]]:[[GT,selTxt(T.sel),fmt(T.T),'']];
   const cs={};(c.part?[0,5,6,7,8,9,10,11]:[0,5,6,7]).forEach(i=>cs[i]={halign:'right'});
   doc.autoTable({startY:58,margin:{left:24,right:24,bottom:28},theme:'grid',head:[hd],body:body.length?body:[[{content:'Belum ada selisih opname.',colSpan:hd.length}]],foot,showFoot:'lastPage',
     styles:{fontSize:8,cellPadding:3,lineColor:[0,0,0],lineWidth:.3,textColor:0,fillColor:255},headStyles:{fillColor:255,textColor:0,fontStyle:'bold'},footStyles:{fillColor:255,textColor:0,fontStyle:'bold'},columnStyles:cs});
@@ -537,7 +538,7 @@ function pdfSL(doc,k){
   if(y+60+nt.length*16+150>H-24){doc.addPage();y=40}
   doc.autoTable({startY:y,margin:{left:24,right:24},tableWidth:W-48,theme:'plain',head:[['No','Note']],body:nt.length?nt:[['','Belum ada selisih opname.']],styles:{fontSize:8,cellPadding:2,textColor:0},headStyles:{fillColor:255,textColor:0,fontStyle:'bold'},columnStyles:{0:{cellWidth:30,halign:'center'}}});
   y=doc.lastAutoTable.finalY+18;if(y+150>H-24){doc.addPage();y=40}
-  doc.setFontSize(9);doc.text(closing(),24,y);y+=26;doc.text(`${ba.kota}, ${dLong()}`,24+(W-48)*0.75,y,{align:'center'});y+=22;pdfSign(doc,y,k,W);
+  doc.setFontSize(9);{const ls=doc.splitTextToSize(closing(),W-48);doc.text(ls,24,y);y+=12*(ls.length-1)}y+=26;doc.text(`${ba.kota}, ${dLong()}`,24+(W-48)*0.75,y,{align:'center'});y+=22;pdfSign(doc,y,k,W);
 }
 
 /* ---- Berita Acara: urutan lokasi, Fisik 0, lalu barang selisih per kelompok tindak lanjut ---- */
@@ -814,7 +815,7 @@ function baAoa(k){
     ST.push({r,c1:0,c2:W-1,s:{alignment:{vertical:'top',wrapText:true}}});
     ST.push({r,c1:0,c2:0,s:{alignment:{horizontal:'center',vertical:'top'}}});
     ROWH[r]=Math.max(18,Math.ceil(len/140)*16)});
-  A.push([]);const cl=A.length;A.push([closing()]);mg(cl,0,W-1);A.push([]);
+  A.push([]);const cl=A.length;A.push([closing()]);mg(cl,0,W-1);ST.push({r:cl,c1:0,c2:0,s:{alignment:{wrapText:true,vertical:'top'}}});ROWH[cl]=Math.max(16,Math.ceil(closing().length/120)*15);A.push([]);
   const SM=sigModel(k),PP=[].concat(...SM.map(g=>g.p)),bl=(PP.length===6&&W===15&&SM.every(g=>g.p.length===2))?[[0,2],[3,4],[5,7],[8,11],[12,13],[14,14]]:sigSpans(W,BACW,PP.length);let pi=0;const gr=SM.map(g=>{const f=bl[pi],l=bl[pi+g.p.length-1];pi+=g.p.length;return[f[0],l[1]]});
   const city=A.length;A.push(blank());A[city][W-6]=`${ba.kota}, ${dLong()}`;mg(city,W-6,W-1);ST.push({r:city,c1:W-6,c2:W-1,s:{alignment:{horizontal:'center'}}});A.push([]);
   const lab=A.length,lr=blank();SM.forEach((g,i)=>{lr[gr[i][0]]=g.lab;if(gr[i][1]>gr[i][0])mg(lab,gr[i][0],gr[i][1])});
@@ -930,7 +931,7 @@ function pdfBA(doc,k){
   doc.autoTable({startY:y,margin:{left:24,right:24},tableWidth:W-48,theme:'plain',head:[['No','Note']],body:notes.length?notes:[['','Belum ada selisih opname.']],styles:{fontSize:8,cellPadding:2,textColor:0},headStyles:{fillColor:255,textColor:0,fontStyle:'bold'},columnStyles:{0:{cellWidth:30,halign:'center'}}});
   y=doc.lastAutoTable.finalY+18;
   if(y+150>H-24){doc.addPage();y=40}
-  doc.setFontSize(9);doc.text(closing(),24,y);y+=26;doc.text(`${ba.kota}, ${dLong()}`,24+(W-48)*0.75,y,{align:'center'});y+=22;pdfSign(doc,y,k,W);
+  doc.setFontSize(9);{const ls=doc.splitTextToSize(closing(),W-48);doc.text(ls,24,y);y+=12*(ls.length-1)}y+=26;doc.text(`${ba.kota}, ${dLong()}`,24+(W-48)*0.75,y,{align:'center'});y+=22;pdfSign(doc,y,k,W);
 }
 async function exportPdf(){
   flash('Menyiapkan PDF...');
