@@ -1062,7 +1062,7 @@ async function liveLoad(s){
 }
 function load(manual){
   const s=UST[U.id];$('refresh').disabled=true;document.body.classList.add('busy');$('live').textContent='Memuat data live…';
-  const done=src=>{if(U!==s.u)return;renderTabs();fillLok();render();
+  const done=src=>{if(U!==s.u)return;const fa=document.activeElement;if(!manual&&fa&&fa.classList&&fa.classList.contains('cell')){pendRender=true}else{renderTabs();fillLok();render()}
     const z=s.ROWS.filter(r=>!r.harga&&r.total>0).length;
     SRC=s.live?'Sumber: '+s.u.sheet+' ('+fmt(s.ROWS.length)+' barang)':'Sumber: data tersimpan ('+fmt(s.ROWS.length)+' barang)';$('src').textContent=SRC;s.src=SRC;
     $('live').innerHTML=(s.live?'Live · tersinkron <b>'+tglJam()+'</b> · otomatis tiap 2 menit':'Data per <b>'+PER+'</b> · '+src+' <b>'+hhmm()+'</b>')+(z?` · <span class="warnx">⚠ ${fmt(z)} barang tanpa Harga di sheet (nilai stock belum lengkap)</span>`:'');
