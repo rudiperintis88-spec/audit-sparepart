@@ -483,7 +483,7 @@ function slNotes(k,c){
   const out=[];
   CATS.forEach(ct=>{const g=ct[0],m=c.rows.filter(r=>inCat(r,ct));if(!m.length)return;
     const rng=m.length===1?String(m[0].n):m[0].n+'-'+m[m.length-1].n;
-    out.push([rng,g==='beban'?bebanNote(k,m):g==='pinjam'?pinjamNote(k,m):g==='tanggung'?`Total ${m.length} Item (Harga Rp ${fmt(c.rp)} akan dipertanggung jawabkan oleh pihak ${k==='material'?'material':'partman'})`:`Total ${m.length} Item ${kindName(k)} akan dilakukan Penyesuaian Stock (karena ${g==='lebih'?'stock lebih':'salah pengeluaran barang'})`])});
+    out.push([rng,g==='beban'?bebanNote(k,m):g==='pinjam'?pinjamNote(k,m):g==='tanggung'?`Total ${m.length} Item (Harga Rp ${fmt(c.rp)} akan dipertanggung jawabkan oleh pihak ${k==='material'?'material':'partman'})`:`Total ${m.length} Item ${kindName(k)} akan dilakukan Penyesuaian Stock (karena ${g==='lebih'?(ct[1]?'salah pengeluaran barang, selisih plus dan minus saling menutup':'stock lebih'):'salah pengeluaran barang'})`])});
   return out;
 }
 const pct=v=>(Math.round(v*10000)/100).toLocaleString('id-ID')+'%';
@@ -583,7 +583,7 @@ function baData(k){
     if(g==='beban')t=bebanNote(k,m);
     else if(g==='pinjam')t=pinjamNote(k,m);
     else if(g==='tanggung'){const v=slCalc(k).rp;t=`Total ${m.length} Item (Harga Rp ${fmt(v)} akan dipertanggung jawabkan oleh pihak ${k==='material'?'material':'partman'})`}
-    else t=`Total ${m.length} Item ${kindName(k)} akan dilakukan Penyesuaian Stock (karena ${g==='lebih'?'stock lebih':'salah pengeluaran barang'})`;
+    else t=`Total ${m.length} Item ${kindName(k)} akan dilakukan Penyesuaian Stock (karena ${g==='lebih'?(ct[1]?'salah pengeluaran barang, selisih plus dan minus saling menutup':'stock lebih'):'salah pengeluaran barang'})`;
     notes.push([rng,t])});
   return{list,notes,s:sums(list)};
 }
