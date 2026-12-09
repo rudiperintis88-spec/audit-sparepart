@@ -307,7 +307,7 @@ const UNITS=[
   ttd:{material:TT('Rudi','','Edi Purwanto','Rohani',[['Singgih Fedryan','Warehouse Sparepart']]),part:TT('Rudi','','Edi Purwanto','Rohani',[['Singgih Fedryan','Warehouse Sparepart']])}}
 ];
 const ACT={lebih:'Stock lebih (penyesuaian)',salah:'Salah pengeluaran (penyesuaian)',tanggung:'Dipertanggungjawabkan',pinjam:'Pinjaman (belum kembali)',beban:'Beban bengkel'};
-const CATS=[['lebih',0],['salah',0],['lebih',1],['pinjam',0],['tanggung',0],['beban',0]];
+const CATS=[['lebih',0],['salah',0],['lebih',1],['beban',0],['pinjam',0],['tanggung',0]];
 const inCat=(r,c)=>r.act===c[0]&&(c[0]!=='lebih'||!!r.pr===!!c[1]);
 let SYNC='',DBS=null,synced={},pushT=null,pushing=false,pendRender=false,ROWS=[],DB=[],tab='semua',mode='all',st={},view=[],cache={},armed=false,DL=null,ba={kota:'Medan',tgl:'2026-12-07',disc:15,ttd:{}};
 const UST={};let U=null;
