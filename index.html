@@ -443,7 +443,7 @@ function renderDb(){
 }
 
 /* ---- Selisih Stock: nominal selisih per barang (Harga x Selisih), disc untuk yang dipertanggungjawabkan ---- */
-const SLH={part:['No','Kode Barang','Jenis','Nama Barang','Satuan','Harga','Selisih','Selisih Harga','Total','Disc','Total Disc','Total'],material:['No','Kode Barang','Kategori','Nama Barang','Satuan','Harga','Selisih','Total','Keterangan']};
+const SLH={part:['No','Kode Barang','Jenis','Nama Barang','Satuan','Harga','Selisih','Selisih Harga','Total','Disc','Total Disc','Total','Keterangan'],material:['No','Kode Barang','Kategori','Nama Barang','Satuan','Harga','Selisih','Total','Keterangan']};
 function slCalc(k){
   const b=getBase(k),G=['lebih','salah','pinjam','tanggung'],part=k!=='material',d=(Number(ba.disc)||0)/100;
   const raw=b.filter(r=>actOf(r)).map(r=>({...r,act:actOf(r),sel:selOf(r),sh:selOf(r)*r.harga,g:String((st[r.no]&&st[r.no].g)||'').trim(),ket:(st[r.no]&&st[r.no].k)||'',pjm:String((st[r.no]&&st[r.no].p)||'').trim()}));
@@ -458,6 +458,7 @@ function slCalc(k){
   const gk=r=>r.ak?'\u0001auto':r.g;
   const out=[],done=new Set();
   raw.forEach(r=>{r.pr=!!(r.grp>1&&r.g)});
+  raw.forEach(r=>{const a=r.act==='beban'?'Menjadi beban bengkel':r.act==='lebih'?(r.pr?'Penyesuaian stock (salah pengeluaran barang, selisih saling menutup)':'Penyesuaian stock (stock lebih)'):r.act==='salah'?'Penyesuaian stock (salah pengeluaran barang)':'';if(a)r.ket=a+(r.ket?' - '+r.ket:'')});
   CATS.forEach(c=>(c[0]==='pinjam'?byPjm(raw.filter(r=>inCat(r,c)),r=>r.pjm):raw.filter(r=>inCat(r,c))).forEach(r=>{
     if(done.has(r.no))return;
     if(r.grp>1){gm[gk(r)].forEach(x=>{done.add(x.no);out.push(x)})}else{done.add(r.no);out.push(r)}}));
@@ -496,12 +497,12 @@ function renderSL(){
     const rs=r.span>1?` rowspan="${r.span}"`:'';
     if(c.part){t+=`<td class="n">${fmt(r.sh)}</td>`;
       if(r.act!=='tanggung')t+=`<td class="n">0</td><td class="n">0%</td><td class="n">0</td><td class="n">0</td>`;
-      else if(r.span)t+=[fmt(r.I),pct(r.J),fmt(r.K),fmt(r.L)].map(v=>`<td class="n"${rs}>${v}</td>`).join('')}
+      else if(r.span)t+=[fmt(r.I),pct(r.J),fmt(r.K),fmt(r.L)].map(v=>`<td class="n"${rs}>${v}</td>`).join('');t+=`<td>${esc(r.ket)}</td>`}
     else{if(r.span)t+=`<td class="n"${rs}>${fmt(r.T)}</td>`;t+=`<td>${esc(r.ket)}</td>`}
     const opt=r.ext?`<option selected>${ACT[r.act]}</option>`:Object.keys(ACT).map(x=>`<option value="${x}"${x===r.act?' selected':''}>${ACT[x]}</option>`).join('');
     t+=`<td class="ctl-col"><select class="cell act ${actSet(r.no)?'sdh':'baru'}" data-no="${r.no}" aria-label="Tindak lanjut ${esc(r.kode)}"${r.ext?' disabled title="Barang di luar stock: otomatis Salah pengeluaran; jadi Dipertanggungjawabkan bila hasil bersih minus"':(r.grp>1&&r.g?' disabled title="Ditentukan otomatis dari pasangan"':'')}>${opt}</select>${r.act==='pinjam'?`<input class="cell pjm" type="text" maxlength="40" data-no="${r.no}" value="${esc(r.pjm)}" placeholder="Nama peminjam" aria-label="Peminjam ${esc(r.kode)}" style="width:150px;margin-left:6px">`:''}</td><td class="ctl-col"><input class="cell grp" type="text" maxlength="12" data-no="${r.no}" value="${esc(r.g)}" placeholder="mis. A" aria-label="Pasangan ${esc(r.kode)}" style="width:70px">${r.ext?`<button type="button" class="xdel" data-id="${r.id}" title="Hapus barang ini" aria-label="Hapus ${esc(r.kode)}">&times;</button>`:''}</td></tr>`;
     return t}).join('')||`<tr><td colspan="${H.length+2}" class="empty">Belum ada selisih opname.</td></tr>`;
-  const T=c.T,tot=c.part?`<tr class="tot"><td colspan="6">Grand Total</td><td class="n">${selTxt(T.sel)}</td><td class="n">${fmt(T.sh)}</td><td class="n">${fmt(T.I)}</td><td></td><td class="n">${fmt(T.K)}</td><td class="n">${fmt(T.L)}</td><td colspan="2"></td></tr>`:`<tr class="tot"><td colspan="6">Grand Total</td><td class="n">${selTxt(T.sel)}</td><td class="n">${fmt(T.T)}</td><td colspan="3"></td></tr>`;
+  const T=c.T,tot=c.part?`<tr class="tot"><td colspan="6">Grand Total</td><td class="n">${selTxt(T.sel)}</td><td class="n">${fmt(T.sh)}</td><td class="n">${fmt(T.I)}</td><td></td><td class="n">${fmt(T.K)}</td><td class="n">${fmt(T.L)}</td><td colspan="3"></td></tr>`:`<tr class="tot"><td colspan="6">Grand Total</td><td class="n">${selTxt(T.sel)}</td><td class="n">${fmt(T.T)}</td><td colspan="3"></td></tr>`;
   const SMd=sigModel(k),signCols=SMd.map(g=>g.p.length+'fr').join(' '),sign=SMd.map(g=>`<div><div class="lab">${g.lab}</div><div class="pair">${g.p.map(p=>`<div class="box"><div class="nm">${esc(p[0])}</div><div class="jb">(${esc(p[1])})</div></div>`).join('')}</div></div>`).join('');
   $('slPaper').innerHTML=`<h2>BERITA ACARA</h2><div class="sub">${esc(baTitle(k))}</div>
   <table><thead><tr>${H.map((h,i)=>`<th class="${i>=5&&i<(c.part?12:8)?'n':''}">${h}</th>`).join('')}<th class="ctl-col">Tindak lanjut</th><th class="ctl-col">Pasangan</th></tr></thead><tbody>${rows}${tot}</tbody></table>
@@ -510,7 +511,7 @@ function renderSL(){
 }
 const baBd={style:'thin',color:{rgb:'FF000000'}},BD={top:baBd,bottom:baBd,left:baBd,right:baBd};
 function slAoa(k){
-  const c=slCalc(k),nt=slNotes(k,c),n=c.rows.length,W=12,A=[],M=[],ST=[],blank=()=>Array(W).fill(''),ROWH={},H=SLH[c.part?'part':'material'];
+  const c=slCalc(k),nt=slNotes(k,c),n=c.rows.length,W=c.part?13:12,A=[],M=[],ST=[],blank=()=>Array(W).fill(''),ROWH={},H=SLH[c.part?'part':'material'];
   const mg=(r,c1,c2,r2)=>M.push({s:{r,c:c1},e:{r:r2===undefined?r:r2,c:c2}});
   A.push(['BERITA ACARA']);mg(0,0,W-1);ST.push({r:0,c1:0,c2:W-1,s:{font:{bold:true,sz:16},alignment:{horizontal:'center',vertical:'center'}}});
   A.push([]);A.push([baTitle(k)]);mg(2,0,W-1);ST.push({r:2,c1:0,c2:W-1,s:{font:{bold:true,sz:12},alignment:{horizontal:'left'}}});A.push([]);
@@ -522,7 +523,8 @@ function slAoa(k){
     if(c.part){row[7]={t:'n',f:`G${x}*F${x}`,v:r.sh};
       if(r.act!=='tanggung'){row[8]=0;row[9]=0;row[10]=0;row[11]=0}
       else if(r.span){row[8]={t:'n',f:Array.from({length:r.span},(_,j)=>`H${x+j}`).join('+'),v:r.I};row[9]=r.J;row[10]={t:'n',f:`I${x}*J${x}`,v:r.K};row[11]={t:'n',f:`I${x}-K${x}`,v:r.L};
-        if(r.span>1)for(let cc=8;cc<=11;cc++)mg(ri,cc,cc,ri+r.span-1)}}
+        if(r.span>1)for(let cc=8;cc<=11;cc++)mg(ri,cc,cc,ri+r.span-1)}
+      row[12]=r.ket}
     else{if(r.span){row[7]=r.act!=='tanggung'?0:(r.span>1?r.T:{t:'n',f:`G${x}*F${x}`,v:r.T});if(r.span>1)mg(ri,7,7,ri+r.span-1)}row[8]=r.ket;mg(ri,8,11)}
     A.push(row)});
   if(n){ST.push({r:r0,c1:0,c2:W-1,rEnd:r0+n-1,s:{border:BD,alignment:{vertical:'center'}}});
@@ -538,8 +540,8 @@ function slAoa(k){
   (nt.length?nt:[['','Belum ada selisih opname.']]).forEach(x=>{const r=A.length;A.push([x[0],x[1]]);mg(r,1,W-1);
     ST.push({r,c1:0,c2:W-1,s:{alignment:{vertical:'top',wrapText:true}}});ST.push({r,c1:0,c2:0,s:{alignment:{horizontal:'center',vertical:'top'}}});ROWH[r]=Math.max(18,Math.ceil(String(x[1]).length/110)*16)});
   A.push([]);const cl=A.length;A.push([closing()]);mg(cl,0,W-1);ST.push({r:cl,c1:0,c2:0,s:{alignment:{wrapText:true,vertical:'top'}}});ROWH[cl]=Math.max(16,Math.ceil(closing().length/120)*15);A.push([]);
-  const SCW=c.part?[5,16,8,28,8,11,9,13,13,7,13,13]:[5,17,11,28,8,11,10,13,14,14,14,14],SM=sigModel(k),PP=[].concat(...SM.map(g=>g.p)),bl=(PP.length===6&&SM.every(g=>g.p.length===2))?[[0,1],[2,3],[4,5],[6,7],[8,9],[10,11]]:sigSpans(W,SCW,PP.length);let pi=0;const gr=SM.map(g=>{const f=bl[pi],l=bl[pi+g.p.length-1];pi+=g.p.length;return[f[0],l[1]]});
-  const city=A.length;A.push(blank());A[city][6]=`${ba.kota}, ${dLong()}`;mg(city,6,11);ST.push({r:city,c1:6,c2:11,s:{alignment:{horizontal:'center'}}});A.push([]);
+  const SCW=c.part?[5,16,8,28,8,11,9,13,13,7,13,13,30]:[5,17,11,28,8,11,10,13,14,14,14,14],SM=sigModel(k),PP=[].concat(...SM.map(g=>g.p)),bl=(PP.length===6&&SM.every(g=>g.p.length===2))?[[0,1],[2,3],[4,5],[6,7],[8,9],[10,11]]:sigSpans(W,SCW,PP.length);if(c.part&&bl.length===6)bl[5]=[10,W-1];let pi=0;const gr=SM.map(g=>{const f=bl[pi],l=bl[pi+g.p.length-1];pi+=g.p.length;return[f[0],l[1]]});
+  const city=A.length;A.push(blank());A[city][6]=`${ba.kota}, ${dLong()}`;mg(city,6,W-1);ST.push({r:city,c1:6,c2:W-1,s:{alignment:{horizontal:'center'}}});A.push([]);
   const lab=A.length,lr=blank();SM.forEach((g,i)=>{lr[gr[i][0]]=g.lab;if(gr[i][1]>gr[i][0])mg(lab,gr[i][0],gr[i][1])});
   A.push(lr);ST.push({r:lab,c1:0,c2:W-1,s:{font:{bold:true},alignment:{horizontal:'center'}}});
   for(let i=0;i<4;i++)A.push([]);
@@ -547,7 +549,7 @@ function slAoa(k){
   bl.forEach(([c1,c2])=>{mg(nr,c1,c2);mg(nr+1,c1,c2)});A.push(nm);A.push(jb);
   ST.push({r:nr,c1:0,c2:W-1,s:{font:{bold:true},alignment:{horizontal:'center',vertical:'bottom',wrapText:true}}});ST.push({r:nr+1,c1:0,c2:W-1,s:{alignment:{horizontal:'center',wrapText:true}}});
   ROWH[nr]=26;ROWH[0]=21;ROWH[2]=15.5;
-  return{A,merges:M,st:ST,cols:c.part?[5,16,8,28,8,11,9,13,13,7,13,13]:[5,17,11,28,8,11,10,13,14,14,14,14],rows:ROWH};
+  return{A,merges:M,st:ST,cols:c.part?[5,16,8,28,8,11,9,13,13,7,13,13,30]:[5,17,11,28,8,11,10,13,14,14,14,14],rows:ROWH};
 }
 function pdfSL(doc,k){
   const c=slCalc(k),nt=slNotes(k,c),W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight(),hd=SLH[c.part?'part':'material'];
@@ -557,9 +559,9 @@ function pdfSL(doc,k){
   const body=c.rows.map(r=>{const b=[r.n,r.kode,r.kat,r.nama,r.sat,fmt(r.harga),selTxt(r.sel)];
     if(c.part){b.push(fmt(r.sh));
       if(r.act!=='tanggung')b.push('0','0%','0','0');
-      else if(r.span){const o=r.span>1?{rowSpan:r.span}:{};[fmt(r.I),pct(r.J),fmt(r.K),fmt(r.L)].forEach(v=>b.push({content:v,...o,styles:R}))}}
+      else if(r.span){const o=r.span>1?{rowSpan:r.span}:{};[fmt(r.I),pct(r.J),fmt(r.K),fmt(r.L)].forEach(v=>b.push({content:v,...o,styles:R}))}b.push(r.ket)}
     else{if(r.span)b.push({content:fmt(r.T),rowSpan:r.span>1?r.span:1,styles:R});b.push(r.ket)}return b});
-  const T=c.T,GT={content:'Grand Total',colSpan:6,styles:{halign:'center'}},foot=c.part?[[GT,selTxt(T.sel),fmt(T.sh),fmt(T.I),'',fmt(T.K),fmt(T.L)]]:[[GT,selTxt(T.sel),fmt(T.T),'']];
+  const T=c.T,GT={content:'Grand Total',colSpan:6,styles:{halign:'center'}},foot=c.part?[[GT,selTxt(T.sel),fmt(T.sh),fmt(T.I),'',fmt(T.K),fmt(T.L),'']]:[[GT,selTxt(T.sel),fmt(T.T),'']];
   const cs={};(c.part?[0,5,6,7,8,9,10,11]:[0,5,6,7]).forEach(i=>cs[i]={halign:'right'});
   doc.autoTable({startY:58,margin:{left:24,right:24,bottom:28},theme:'grid',head:[hd],body:body.length?body:[[{content:'Belum ada selisih opname.',colSpan:hd.length}]],foot,showFoot:'lastPage',
     styles:{fontSize:8,cellPadding:3,lineColor:[0,0,0],lineWidth:.3,textColor:0,fillColor:255},headStyles:{fillColor:255,textColor:0,fontStyle:'bold'},footStyles:{fillColor:255,textColor:0,fontStyle:'bold'},columnStyles:cs});
