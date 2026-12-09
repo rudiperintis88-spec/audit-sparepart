@@ -458,7 +458,7 @@ function slCalc(k){
   const gk=r=>r.ak?'\u0001auto':r.g;
   const out=[],done=new Set();
   raw.forEach(r=>{r.pr=!!(r.grp>1&&r.g)});
-  raw.forEach(r=>{const a=r.act==='beban'?'Menjadi beban bengkel':r.act==='lebih'?(r.pr?'Penyesuaian stock (salah pengeluaran barang, selisih saling menutup)':'Penyesuaian stock (stock lebih)'):r.act==='salah'?'Penyesuaian stock (salah pengeluaran barang)':'';if(a)r.ket=a+(r.ket?' - '+r.ket:'')});
+  raw.forEach(r=>{if(r.act==='beban'){r.ket='Menjadi beban bengkel'+(r.ket?' - '+r.ket:'');return}if(r.act==='lebih'||r.act==='salah'){const w=r.act==='lebih'&&!r.pr?'stock lebih':'salah pengeluaran barang';r.ket='Penyesuaian stock ('+(r.ket||w)+')'}});
   CATS.forEach(c=>(c[0]==='pinjam'?byPjm(raw.filter(r=>inCat(r,c)),r=>r.pjm):raw.filter(r=>inCat(r,c))).forEach(r=>{
     if(done.has(r.no))return;
     if(r.grp>1){gm[gk(r)].forEach(x=>{done.add(x.no);out.push(x)})}else{done.add(r.no);out.push(r)}}));
