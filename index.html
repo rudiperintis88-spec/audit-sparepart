@@ -914,7 +914,7 @@ async function exportXls(){
 }
 function pdfData(doc,t){
   const cutL=a=>U.lok?a:a.filter((_,i)=>i!==14);
-  const num=[0,6,7,8,9,10,11,12,13],cs={};num.forEach(i=>cs[i]={halign:'right'});cs[4]={cellWidth:150};cs[1]={cellWidth:78};
+  const num=[0,6,7,8,9,10,11,12,13],cs={};num.forEach(i=>cs[i]={halign:'right'});const pt=doc.internal.pageSize.getWidth()<700;cs[4]={cellWidth:pt?88:150};cs[1]={cellWidth:pt?62:78};
   const rows=exportRows(t),s=sums(rows.map(x=>x.r));
   doc.setFontSize(15);doc.text('Stock '+U.name+' — '+tname(t),24,32);
   doc.setFontSize(9);doc.setTextColor(0);doc.text('Per: '+PER+'   ·   '+fmt(rows.length)+' baris barang',24,46);doc.setTextColor(0);
@@ -922,7 +922,7 @@ function pdfData(doc,t){
     head:[cutL(COLS.map(c=>c[1]))],
     body:rows.map(({r,o,sel,k})=>cutL([r.seq,r.kode,r.prod,r.kat,r.nama,r.sat,acc(r.harga),acc(r.total),acc(r.mut),acc(r.can),acc(r.iss),acc(r.fis),o===null?'':acc(o),sel===null?'':acc(sel),r.lok,k])),
     foot:[[{content:'Grand Total',colSpan:6,styles:{halign:'center'}},acc(s.harga),acc(s.total),acc(s.mut),acc(s.can),acc(s.iss),acc(s.fis),acc(s.op),s.filled?acc(s.sel):'',''].concat(U.lok?['']:[])],showFoot:'lastPage',
-    styles:{fontSize:6.5,cellPadding:2,lineColor:[0,0,0],textColor:0,lineWidth:.3,overflow:'linebreak'},
+    styles:{fontSize:pt?5.5:6.5,cellPadding:pt?1.2:2,lineColor:[0,0,0],textColor:0,lineWidth:.3,overflow:'linebreak'},
     headStyles:{fillColor:[255,255,255],textColor:0,fontStyle:'bold'},footStyles:{fillColor:[255,255,255],textColor:0,fontStyle:'bold'},
     columnStyles:cs});
 }
@@ -969,7 +969,7 @@ function pdfBA(doc,k){
 async function exportPdf(){
   flash('Menyiapkan PDF...');
   try{await loadJs('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');await loadJs('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js')}catch(e){flash('Pustaka PDF gagal dimuat. Coba lagi.');return}
-  const spec=t=>t==='blm'?['a4','portrait']:t.startsWith('ba-')?['legal','portrait']:(t.startsWith('sl-')?['a4','portrait']:['a4','landscape']),ts=scopeTabs(),s0=spec(ts[0]);
+  const spec=t=>(t==='blm'||t==='db'||t==='semua')?['a4','portrait']:t.startsWith('ba-')?['legal','portrait']:(t.startsWith('sl-')?['a4','portrait']:['a4','landscape']),ts=scopeTabs(),s0=spec(ts[0]);
   const doc=new window.jspdf.jsPDF({orientation:s0[1],unit:'pt',format:s0[0],compress:true});
   ts.forEach((t,i)=>{if(i){const s=spec(t);doc.addPage(s[0],s[1])}t==='blm'?pdfBlm(doc):t==='prog'?pdfProg(doc):t==='db'?pdfDb(doc):(t.startsWith('ba-')?pdfBA(doc,t.slice(3)):(t.startsWith('sl-')?pdfSL(doc,t.slice(3)):pdfData(doc,t)))});
   const n=doc.getNumberOfPages();
