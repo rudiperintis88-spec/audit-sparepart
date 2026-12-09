@@ -197,6 +197,8 @@ body.busy .st .ic svg{animation:spin .9s linear infinite}
 .sign .jb{display:flex;align-items:center;justify-content:center;color:var(--mute);font-size:13px;margin-top:4px}
 .sign .jb input{font-size:13px;color:var(--mute);border-bottom-style:dashed}
 select.act{max-width:230px}
+.xdel{margin-left:6px;border:1px solid var(--line);background:var(--card);border-radius:8px;cursor:pointer;font-size:15px;line-height:1;padding:2px 8px}
+.xdel:hover{border-color:#c0392b;color:#c0392b}
 select.act.baru{background:#fff1c2;border-color:#d9a400;color:#5c4300}
 select.act.sdh{background:#dff3e4;border-color:#3d9a5b;color:#14532d}
 </style>
@@ -250,6 +252,15 @@ select.act.sdh{background:#dff3e4;border-color:#3d9a5b;color:#14532d}
  <div class="babar">
   <label id="slDiscW" for="slDisc">Disc dipertanggungjawabkan (%) <input id="slDisc" class="ctl" type="number" min="0" max="100" step="1" style="width:100px"></label>
   <div class="bainfo" id="slInfo"></div>
+ </div>
+ <div class="babar" id="slExt" style="gap:8px;flex-wrap:wrap;align-items:flex-end">
+  <b style="flex:1 0 100%">Barang di luar stock (salah pengeluaran)</b>
+  <label>Kode barang <input id="exKode" class="ctl" type="text" maxlength="30" placeholder="kode yang keluar" style="width:170px"></label>
+  <label>Nama barang <input id="exNama" class="ctl" type="text" maxlength="60" placeholder="nama barang" style="width:230px"></label>
+  <label>Jumlah (+ lebih, - kurang) <input id="exQty" class="ctl" type="number" step="1" placeholder="-1" style="width:130px"></label>
+  <label>Harga <input id="exHarga" class="ctl" type="number" min="0" step="1" placeholder="0" style="width:130px"></label>
+  <button id="exAdd" class="btn" type="button">Tambah</button>
+  <small style="flex:1 0 100%">Barang ini otomatis Salah pengeluaran (penyesuaian). Beri kode Pasangan yang sama dengan barang di stock agar selisihnya dijumlah; jika hasil bersih minus, sisanya dipertanggungjawabkan.</small>
  </div>
  <article class="paper" id="slPaper"></article>
 </section>
@@ -319,7 +330,9 @@ const tglJam=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return d.get
 const hhmm=()=>new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit',hour12:false}).replace('.',':');
 const isBA=()=>tab.startsWith('ba-'),isSL=()=>tab.startsWith('sl-');
 const dt=()=>(isBA()||isSL())?tab.slice(3):((tab==='db'||tab==='blm')?'semua':tab);
-const actSet=no=>!!(st[no]&&(st[no].a||st[no].g));
+const actSet=no=>String(no).charAt(0)==='x'||!!(st[no]&&(st[no].a||st[no].g));
+const extOf=k=>((ba.ext&&ba.ext[k])||[]);
+const extRows=k=>extOf(k).map(x=>({no:'x'+x.id,id:x.id,ext:1,kode:x.kode,prod:'',kat:k==='material'?'MATERIAL':'PART',nama:x.nama||'',sat:'Pcs',harga:Number(x.harga)||0,total:0,mut:0,can:0,iss:0,fis:0,lok:'',qty:Number(x.qty)||0,g:String(x.g||'').trim(),k:x.k||''}));
 const actOf=r=>{const s=selOf(r);if(s===null||s===0)return '';const a=st[r.no]&&st[r.no].a;return ACT[a]?a:(s>0?'lebih':'tanggung')};
 const kindName=k=>k==='material'?'Material':'Sparepart';
 const dLong=()=>{const p=String(ba.tgl).split('-');return p.length===3&&MON[+p[1]-1]?`${p[2]} ${MON[+p[1]-1]} ${p[0]}`:'';};
@@ -429,6 +442,7 @@ const SLH={part:['No','Kode Barang','Jenis','Nama Barang','Satuan','Harga','Seli
 function slCalc(k){
   const b=getBase(k),G=['lebih','salah','pinjam','tanggung'],part=k!=='material',d=(Number(ba.disc)||0)/100;
   const raw=b.filter(r=>actOf(r)).map(r=>({...r,act:actOf(r),sel:selOf(r),sh:selOf(r)*r.harga,g:String((st[r.no]&&st[r.no].g)||'').trim(),ket:(st[r.no]&&st[r.no].k)||'',pjm:String((st[r.no]&&st[r.no].p)||'').trim()}));
+  extRows(k).forEach(x=>raw.push({...x,act:'salah',sel:x.qty,sh:x.qty*x.harga,ket:x.k,pjm:''}));
   raw.forEach(r=>{if(r.act==='pinjam')r.ket='Dipinjam oleh '+(r.pjm||'(nama belum diisi)')+(r.ket?' - '+r.ket:'')});
   const gm={};raw.forEach(r=>{if(r.g&&r.act!=='pinjam')(gm[r.g]=gm[r.g]||[]).push(r)});
   Object.values(gm).forEach(m=>{if(m.length<2){m.forEach(r=>r.grp=0);return}
@@ -477,8 +491,8 @@ function renderSL(){
       if(r.act!=='tanggung')t+=`<td class="n">0</td><td class="n">0%</td><td class="n">0</td><td class="n">0</td>`;
       else if(r.span)t+=[fmt(r.I),pct(r.J),fmt(r.K),fmt(r.L)].map(v=>`<td class="n"${rs}>${v}</td>`).join('')}
     else{if(r.span)t+=`<td class="n"${rs}>${fmt(r.T)}</td>`;t+=`<td>${esc(r.ket)}</td>`}
-    const opt=Object.keys(ACT).map(x=>`<option value="${x}"${x===r.act?' selected':''}>${ACT[x]}</option>`).join('');
-    t+=`<td class="ctl-col"><select class="cell act ${actSet(r.no)?'sdh':'baru'}" data-no="${r.no}" aria-label="Tindak lanjut ${esc(r.kode)}"${r.grp>1&&r.g?' disabled title="Ditentukan otomatis dari pasangan"':''}>${opt}</select>${r.act==='pinjam'?`<input class="cell pjm" type="text" maxlength="40" data-no="${r.no}" value="${esc(r.pjm)}" placeholder="Nama peminjam" aria-label="Peminjam ${esc(r.kode)}" style="width:150px;margin-left:6px">`:''}</td><td class="ctl-col"><input class="cell grp" type="text" maxlength="12" data-no="${r.no}" value="${esc(r.g)}" placeholder="mis. A" aria-label="Pasangan ${esc(r.kode)}" style="width:70px"></td></tr>`;
+    const opt=r.ext?`<option selected>${ACT[r.act]}</option>`:Object.keys(ACT).map(x=>`<option value="${x}"${x===r.act?' selected':''}>${ACT[x]}</option>`).join('');
+    t+=`<td class="ctl-col"><select class="cell act ${actSet(r.no)?'sdh':'baru'}" data-no="${r.no}" aria-label="Tindak lanjut ${esc(r.kode)}"${r.ext?' disabled title="Barang di luar stock: otomatis Salah pengeluaran; jadi Dipertanggungjawabkan bila hasil bersih minus"':(r.grp>1&&r.g?' disabled title="Ditentukan otomatis dari pasangan"':'')}>${opt}</select>${r.act==='pinjam'?`<input class="cell pjm" type="text" maxlength="40" data-no="${r.no}" value="${esc(r.pjm)}" placeholder="Nama peminjam" aria-label="Peminjam ${esc(r.kode)}" style="width:150px;margin-left:6px">`:''}</td><td class="ctl-col"><input class="cell grp" type="text" maxlength="12" data-no="${r.no}" value="${esc(r.g)}" placeholder="mis. A" aria-label="Pasangan ${esc(r.kode)}" style="width:70px">${r.ext?`<button type="button" class="xdel" data-id="${r.id}" title="Hapus barang ini" aria-label="Hapus ${esc(r.kode)}">&times;</button>`:''}</td></tr>`;
     return t}).join('')||`<tr><td colspan="${H.length+2}" class="empty">Belum ada selisih opname.</td></tr>`;
   const T=c.T,tot=c.part?`<tr class="tot"><td colspan="6">Grand Total</td><td class="n">${selTxt(T.sel)}</td><td class="n">${fmt(T.sh)}</td><td class="n">${fmt(T.I)}</td><td></td><td class="n">${fmt(T.K)}</td><td class="n">${fmt(T.L)}</td><td colspan="2"></td></tr>`:`<tr class="tot"><td colspan="6">Grand Total</td><td class="n">${selTxt(T.sel)}</td><td class="n">${fmt(T.T)}</td><td colspan="3"></td></tr>`;
   const SMd=sigModel(k),signCols=SMd.map(g=>g.p.length+'fr').join(' '),sign=SMd.map(g=>`<div><div class="lab">${g.lab}</div><div class="pair">${g.p.map(p=>`<div class="box"><div class="nm">${esc(p[0])}</div><div class="jb">(${esc(p[1])})</div></div>`).join('')}</div></div>`).join('');
@@ -551,10 +565,10 @@ function pdfSL(doc,k){
 
 /* ---- Berita Acara: urutan lokasi, Fisik 0, lalu barang selisih per kelompok tindak lanjut ---- */
 function baData(k){
-  const b=getBase(k);
+  const b=getBase(k).concat(extRows(k));
   const am={};slCalc(k).rows.forEach(r=>am[r.no]=r.act);
   const act=r=>am[r.no]||'',G=['lebih','salah','pinjam','tanggung'];
-  const list=[...b.filter(r=>!act(r)),...G.flatMap(g=>g==='pinjam'?byPjm(b.filter(r=>act(r)===g),r=>st[r.no]&&st[r.no].p):b.filter(r=>act(r)===g))].map((r,i)=>({...r,seq:i+1,act:act(r),sel:selOf(r),op:opOf(r),pjm:String((st[r.no]&&st[r.no].p)||'').trim()}));
+  const list=[...b.filter(r=>!act(r)),...G.flatMap(g=>g==='pinjam'?byPjm(b.filter(r=>act(r)===g),r=>st[r.no]&&st[r.no].p):b.filter(r=>act(r)===g))].map((r,i)=>({...r,seq:i+1,act:act(r),sel:r.ext?r.qty:selOf(r),op:opOf(r),pjm:String((st[r.no]&&st[r.no].p)||'').trim()}));
   const notes=[];
   G.forEach(g=>{const m=list.filter(r=>r.act===g);if(!m.length)return;
     const rng=m.length===1?String(m[0].seq):m[0].seq+'-'+m[m.length-1].seq;
@@ -572,7 +586,7 @@ function renderBA(){
   $('baKota').value=ba.kota;$('baTgl').value=ba.tgl;document.querySelectorAll('#baJenis .pill').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.j===(ba.jenis==='st'?'st':'so'))));
   $('baInfo').textContent=`Opname terisi ${fmt(s.filled)} dari ${fmt(n)} item. Angka Opname dan Selisih mengikuti isian di tab ${kindName(k)==='Material'?'Material':'Part'}; baris yang belum diisi tampil kosong.`;
   const opt=(v,a)=>Object.keys(ACT).map(x=>`<option value="${x}"${x===a?' selected':''}>${ACT[x]}</option>`).join('');
-  const rows=list.map(r=>`<tr class="${r.act?'sel':''}"><td class="n">${r.seq}</td><td class="kode">${esc(r.kode)}</td><td>${esc(r.prod)}</td><td>${esc(r.kat)}</td><td class="nama">${esc(r.nama)}</td><td>${esc(r.sat)}</td><td class="n">${fmt(r.harga)}</td><td class="${r.total===0?'n z':'n'}">${fmt(r.total)}</td><td class="${r.mut===0?'n z':'n'}">${fmt(r.mut)}</td><td class="${r.can===0?'n z':'n'}">${fmt(r.can)}</td><td class="${r.iss===0?'n z':'n'}">${fmt(r.iss)}</td><td class="${r.fis===0?'n z':'n'}">${fmt(r.fis)}</td><td class="n">${r.op===null?'':fmt(r.op)}</td><td class="${selCls(r.sel)}">${selTxt(r.sel)}</td><td>${esc(r.lok)}</td><td>${r.act?`<select class="cell act ${actSet(r.no)?'sdh':'baru'}" data-no="${r.no}" aria-label="Tindak lanjut ${esc(r.kode)}">${opt(0,r.act)}</select>${r.act==='pinjam'?`<input class="cell pjm" type="text" maxlength="40" data-no="${r.no}" value="${esc(r.pjm)}" placeholder="Nama peminjam" aria-label="Peminjam ${esc(r.kode)}" style="width:130px;margin-left:4px">`:''}`:''}</td></tr>`).join('');
+  const rows=list.map(r=>`<tr class="${r.act?'sel':''}"><td class="n">${r.seq}</td><td class="kode">${esc(r.kode)}</td><td>${esc(r.prod)}</td><td>${esc(r.kat)}</td><td class="nama">${esc(r.nama)}</td><td>${esc(r.sat)}</td><td class="n">${fmt(r.harga)}</td><td class="${r.total===0?'n z':'n'}">${fmt(r.total)}</td><td class="${r.mut===0?'n z':'n'}">${fmt(r.mut)}</td><td class="${r.can===0?'n z':'n'}">${fmt(r.can)}</td><td class="${r.iss===0?'n z':'n'}">${fmt(r.iss)}</td><td class="${r.fis===0?'n z':'n'}">${fmt(r.fis)}</td><td class="n">${r.op===null?'':fmt(r.op)}</td><td class="${selCls(r.sel)}">${selTxt(r.sel)}</td><td>${esc(r.lok)}</td><td>${r.act?`<select class="cell act ${actSet(r.no)?'sdh':'baru'}" data-no="${r.no}" aria-label="Tindak lanjut ${esc(r.kode)}"${r.ext?' disabled title="Barang di luar stock, diatur di tab Selisih"':''}>${opt(0,r.act)}</select>${r.act==='pinjam'?`<input class="cell pjm" type="text" maxlength="40" data-no="${r.no}" value="${esc(r.pjm)}" placeholder="Nama peminjam" aria-label="Peminjam ${esc(r.kode)}" style="width:130px;margin-left:4px">`:''}`:''}</td></tr>`).join('');
   const stM=ba.jenis==='st',stV=stM?stOf(k):null;
   const sign=stM?STLAB.map((l,g)=>`<div><div class="lab">${l}</div><div class="pair">${STG[g].map(i=>`<div class="box${(g<2||String(stV[i][0]).trim())?'':' off'}"><input class="sg2" data-i="${i}" data-f="0" type="text" value="${esc(stV[i][0])}" placeholder="nama" aria-label="Nama ${l}"><div class="jb">(<input class="sg2" data-i="${i}" data-f="1" type="text" value="${esc(stV[i][1])}" aria-label="Jabatan ${l}">)</div></div>`).join('')}</div></div>`).join(''):SGRP.map((ix,g)=>`<div><div class="lab">${glab()[g]}</div><div class="pair">${ix.map(i=>`<div class="box${String(tt[i][0]).trim()?'':' off'}"><input class="sg" data-i="${i}" data-f="0" type="text" value="${esc(tt[i][0])}" placeholder="nama" title="Kosongkan nama untuk menyembunyikan petugas ini di laporan" aria-label="Nama ${i+1}"><div class="jb">(<input class="sg" data-i="${i}" data-f="1" type="text" value="${esc(tt[i][1])}" aria-label="Jabatan ${i+1}">)</div></div>`).join('')}</div></div>`).join('');
   $('paper').innerHTML=`<h2>BERITA ACARA</h2><div class="sub">${esc(baTitle(k))}</div>
@@ -982,9 +996,20 @@ function onEnter(e){if(e.key!=='Enter'||e.isComposing)return;const el=e.target;i
 $('tbl').addEventListener('keydown',onEnter);$('slPaper').addEventListener('keydown',onEnter);
 $('dq').addEventListener('input',renderDb);
 $('slPaper').addEventListener('change',e=>{const el=e.target,no=el.dataset&&el.dataset.no;if(!no)return;
+  if(String(no).charAt(0)==='x'){if(el.classList.contains('grp')){const it=extOf(dt()).find(x=>'x'+x.id===no);if(it){const v=el.value.trim().toUpperCase();if(v)it.g=v;else delete it.g;saveBa();render()}}return}
   if(el.classList.contains('act')){st[no]=st[no]||{};st[no].a=el.value;save();render()}
   else if(el.classList.contains('pjm')){st[no]=st[no]||{};const v=el.value.trim();if(v)st[no].p=v;else delete st[no].p;save();render()}
   else if(el.classList.contains('grp')){st[no]=st[no]||{};const v=el.value.trim().toUpperCase();if(v)st[no].g=v;else delete st[no].g;save();render()}});
+function extAdd(){
+  const k=dt(),kode=$('exKode').value.trim(),nama=$('exNama').value.trim(),qty=Number($('exQty').value),harga=Number($('exHarga').value||0);
+  if(!kode){flash('Kode barang wajib diisi.');$('exKode').focus();return}
+  if(!isFinite(qty)||qty===0||$('exQty').value===''){flash('Jumlah wajib diisi (angka plus atau minus, bukan 0).');$('exQty').focus();return}
+  if(!isFinite(harga)||harga<0){flash('Harga tidak valid.');$('exHarga').focus();return}
+  ba.ext=ba.ext||{};ba.ext[k]=ba.ext[k]||[];ba.ext[k].push({id:String(Date.now()),kode,nama,qty,harga});
+  saveBa();['exKode','exNama','exQty','exHarga'].forEach(i=>$(i).value='');render();$('exKode').focus()}
+$('exAdd').addEventListener('click',extAdd);
+['exKode','exNama','exQty','exHarga'].forEach(i=>$(i).addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();extAdd()}}));
+$('slPaper').addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.xdel');if(!b)return;const k=dt(),id=b.dataset.id;if(extAdd.armed!==id){extAdd.armed=id;b.textContent='Yakin?';b.style.color='#c0392b';clearTimeout(extAdd.t);extAdd.t=setTimeout(()=>{extAdd.armed=null;if(b.isConnected){b.innerHTML='&times;';b.style.color=''}},3000);return}extAdd.armed=null;ba.ext[k]=extOf(k).filter(x=>x.id!==id);saveBa();render()});
 $('slDisc').addEventListener('input',e=>{const v=Number(e.target.value);ba.disc=isFinite(v)&&v>=0?v:0;saveBa();renderSL();renderBAIfNeeded()});
 $('baKota').addEventListener('input',e=>{ba.kota=e.target.value;saveBa();renderBA()});
 $('baJenis').addEventListener('click',e=>{const b=e.target.closest('.pill');if(!b)return;ba.jenis=b.dataset.j;saveBa();renderBA();if(isSL())renderSL()});
@@ -1098,7 +1123,7 @@ async function pushNow(){
         const n=norm(s.st[no]);if(s.synced[no]===n||(s.synced[no]===undefined&&!hasData(s.st[no])))continue;
         s.synced[no]=n;await DBS.doc(cn(s.u)+'/n'+no).set(JSON.parse(n),metaOf(s,no));
       }
-      const b=JSON.stringify({kota:s.ba.kota,tgl:s.ba.tgl,disc:s.ba.disc,jenis:s.ba.jenis==='st'?'st':'so',st:s.ba.st||{},ttd:s.ba.ttd||{}});
+      const b=JSON.stringify({kota:s.ba.kota,tgl:s.ba.tgl,disc:s.ba.disc,jenis:s.ba.jenis==='st'?'st':'so',st:s.ba.st||{},ttd:s.ba.ttd||{},ext:s.ba.ext||{}});
       if(b!==s.baSynced){s.baSynced=b;await DBS.doc(bdoc(s.u)).set(JSON.parse(b))}
     }
     SYNC='ok';
@@ -1126,9 +1151,9 @@ function watchUnit(s){
     showSaved();
   },()=>{SYNC='err';showSaved()});
   DBS.doc(bdoc(u)).onSnapshot(d=>{
-    if(!d.exists)return;const v=d.data()||{},n=JSON.stringify({kota:v.kota,tgl:v.tgl,disc:v.disc,jenis:v.jenis==='st'?'st':'so',st:v.st||{},ttd:v.ttd||{}});
+    if(!d.exists)return;const v=d.data()||{},n=JSON.stringify({kota:v.kota,tgl:v.tgl,disc:v.disc,jenis:v.jenis==='st'?'st':'so',st:v.st||{},ttd:v.ttd||{},ext:v.ext||{}});
     if(n===s.baSynced)return;s.baSynced=n;
-    Object.assign(s.ba,{kota:v.kota||s.ba.kota,tgl:v.tgl||s.ba.tgl,disc:(v.disc===undefined?s.ba.disc:v.disc),jenis:(v.jenis||s.ba.jenis||'so'),st:(v.st||s.ba.st||{}),ttd:v.ttd||{}});try{localStorage.setItem(u.key+'-ba',JSON.stringify(s.ba))}catch(e){}
+    Object.assign(s.ba,{kota:v.kota||s.ba.kota,tgl:v.tgl||s.ba.tgl,disc:(v.disc===undefined?s.ba.disc:v.disc),jenis:(v.jenis||s.ba.jenis||'so'),st:(v.st||s.ba.st||{}),ttd:v.ttd||{},ext:(v.ext===undefined?(s.ba.ext||{}):v.ext)});try{localStorage.setItem(u.key+'-ba',JSON.stringify(s.ba))}catch(e){}
     if(U===s.u){if($('baKota')){$('baKota').value=s.ba.kota;$('baTgl').value=s.ba.tgl}if(isBA()||isSL())remoteRender(s)}
   },()=>{});
 }
