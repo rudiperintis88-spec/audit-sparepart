@@ -75,6 +75,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--font)}
 .ctl{font:16px var(--font);color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 18px;min-width:0}
 .ctl.q{flex:1 1 260px}
 .sp{flex:1 1 20px}
+.uak{display:flex;flex-wrap:wrap;gap:8px 28px;flex-basis:100%;font-size:14px}.uak>div{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center}.uak label{display:inline-flex;gap:6px;align-items:center}
+.uact{min-width:230px}.uact .pill{padding:6px 12px;margin:2px;font-size:13px}.panel .ctl{min-width:200px}
 .msg{min-height:20px;color:var(--mute);font-size:14px;margin:-6px 0 12px}
 .panel{display:flex;flex-wrap:wrap;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px 24px;margin-bottom:18px}
 .panel .t{font-size:16px;margin-right:6px}
@@ -243,6 +245,7 @@ select.act.sdh{background:#dff3e4;border-color:#3d9a5b;color:#14532d}
  </div>
  <div class="tw"><table id="blt"><thead></thead><tbody></tbody><tfoot></tfoot></table></div>
 </section>
+<section id="usrView" hidden></section>
 <section id="pgView" hidden>
  <div class="babar">
   <div id="pgFlt" class="pgflt" role="group" aria-label="Filter hasil perbandingan"></div>
@@ -334,7 +337,7 @@ const BLNN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','
 const tglJam=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getDate()+' '+BLNN[d.getMonth()]+' '+d.getFullYear()+', '+p(d.getHours())+':'+p(d.getMinutes())};
 const hhmm=()=>new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit',hour12:false}).replace('.',':');
 const isBA=()=>tab.startsWith('ba-'),isSL=()=>tab.startsWith('sl-');
-const dt=()=>(isBA()||isSL())?tab.slice(3):((tab==='db'||tab==='blm')?'semua':tab);
+const dt=()=>(isBA()||isSL())?tab.slice(3):((tab==='db'||tab==='blm'||tab==='usr')?'semua':tab);
 const actSet=no=>String(no).charAt(0)==='x'||!!(st[no]&&(st[no].a||st[no].g));
 const extOf=k=>((ba.ext&&ba.ext[k])||[]);
 const extRows=k=>extOf(k).map(x=>({no:'x'+x.id,id:x.id,ext:1,kode:x.kode,prod:'',kat:k==='material'?'MATERIAL':'PART',nama:x.nama||'',sat:'Pcs',harga:Number(x.harga)||0,total:0,mut:0,can:0,iss:0,fis:0,lok:'',qty:Number(x.qty)||0,g:String(x.g||'').trim(),k:x.k||''}));
@@ -608,6 +611,8 @@ function renderBA(){
 }
 
 function render(){
+  if(tab==='usr'){['flt','blView','baView','slView','dbView','pgView','hero','note','xpdf','xxls','scope','copy'].forEach(i=>$(i).hidden=true);document.querySelector('.panel').hidden=true;document.querySelector('.tw').hidden=true;$('usrView').hidden=false;if(!US.built)renderUsr();return}
+  $('usrView').hidden=true;['xpdf','xxls','scope'].forEach(i=>$(i).hidden=false);
   const b=isBA(),sl=isSL(),d=tab==='db',ro=tab==='semua',pg=tab==='prog',bl=tab==='blm';
   $('flt').hidden=b||d||sl||pg||bl;document.querySelector('.panel').hidden=b||d||ro||sl||pg||bl;document.querySelector('.tw').hidden=b||d||sl||pg||bl;$('note').hidden=b||d||sl||pg||bl;$('blView').hidden=!bl;$('baView').hidden=!b;$('slView').hidden=!sl;$('dbView').hidden=!d;$('pgView').hidden=!pg;$('hero').hidden=d||pg||bl;
   if(pg){renderProg();return}
@@ -622,7 +627,7 @@ function render(){
   renderFoot();
   $('note').textContent=`Menampilkan ${fmt(view.length)} dari ${fmt(getBase(tab).length)} barang${tab==='semua'?' (urutan Kode Barang, Fisik 0 di paling bawah). Kolom Opname dan Keterangan hanya terbaca di sini: isi di tab Material atau Part, otomatis ikut terisi.':' (urutan Lokasi, Fisik 0 di paling bawah).'}`;
 }
-function renderTabs(){$('tabs').innerHTML=tabsOf().map(t=>((t[0]==='ba-material'||t[0]==='sl-material'||t[0]==='prog')?'<span class="sep"></span>':'')+`<button class="pill" type="button" data-t="${t[0]}" aria-pressed="${t[0]===tab}">${t[1]}</button>`).join('')}
+function renderTabs(){$('tabs').innerHTML=tabsOf().concat([['usr','Kelola User']]).map(t=>((t[0]==='ba-material'||t[0]==='sl-material'||t[0]==='prog'||t[0]==='usr')?'<span class="sep"></span>':'')+`<button class="pill" type="button" data-t="${t[0]}" aria-pressed="${t[0]===tab}">${t[1]}</button>`).join('')}
 
 /* ---- Perbandingan dengan sheet Program (Laporan Inventory Stock Part) ---- */
 const PGST={same:'Sama (Aman)',diff:'Berbeda',onlyO:'Tidak ada di Program',onlyP:'Tidak ada di Data Otoxpert'};
@@ -983,8 +988,73 @@ async function copyTable(){
 }
 function showExport(){$('xpdf').hidden=false;$('xxls').hidden=false;$('scope').hidden=false;$('copy').hidden=true}
 
+/* ---- tab Kelola User: akun login lewat Apps Script "Kelola User" ---- */
+const URL_USER='https://script.google.com/macros/s/AKfycbzzXbXN2yocUthYWqbVFLndbdhaP7k0hDrmycg7LDjVqdmFVZXelfHfmFGkvdgCoid9/exec';
+const USR_ADMIN='Rudi Zhang',USR_TABS=[['db','Database'],['sheet1','Sheet1'],['material','Material'],['part','Part'],['blm','Belum Diperiksa'],['sel','Selisih'],['ba','Berita Acara'],['st','Serah Terima'],['prog','Perbandingan Program']];
+const US={a:'',users:null,edit:null,msg:'',err:false,busy:false,built:false};
+const usrUrl=()=>{if(URL_USER)return URL_USER;try{return localStorage.getItem('usr-url')||''}catch(e){return ''}};
+function sha256(s){const b=new TextEncoder().encode(s),l=b.length,n=((l+8)>>6)+1,w=new Uint32Array(n*16);
+  for(let i=0;i<l;i++)w[i>>2]|=b[i]<<(24-(i&3)*8);w[l>>2]|=0x80<<(24-(l&3)*8);w[n*16-1]=l*8;
+  const pr=[];for(let c=2;pr.length<64;c++){if(pr.every(p=>c%p))pr.push(c)}
+  const fr=x=>Math.floor((x-Math.floor(x))*4294967296)>>>0,K=pr.map(p=>fr(Math.cbrt(p))),H=pr.slice(0,8).map(p=>fr(Math.sqrt(p))),R=(x,k)=>(x>>>k)|(x<<(32-k));
+  for(let o=0;o<n*16;o+=16){const W=new Uint32Array(64);W.set(w.subarray(o,o+16));
+    for(let i=16;i<64;i++){const a=W[i-15],c=W[i-2];W[i]=(W[i-16]+(R(a,7)^R(a,18)^(a>>>3))+W[i-7]+(R(c,17)^R(c,19)^(c>>>10)))>>>0}
+    let a=H[0],b2=H[1],c=H[2],d=H[3],e=H[4],f=H[5],g=H[6],h=H[7];
+    for(let i=0;i<64;i++){const t1=(h+(R(e,6)^R(e,11)^R(e,25))+((e&f)^(~e&g))+K[i]+W[i])>>>0,t2=((R(a,2)^R(a,13)^R(a,22))+((a&b2)^(a&c)^(b2&c)))>>>0;h=g;g=f;f=e;e=(d+t1)>>>0;d=c;c=b2;b2=a;a=(t1+t2)>>>0}
+    [a,b2,c,d,e,f,g,h].forEach((v,i)=>{H[i]=(H[i]+v)>>>0})}
+  return H.map(x=>x.toString(16).padStart(8,'0')).join('')}
+const usrNorm=s=>String(s||'').trim().replace(/\s+/g,' ');
+const usrHash=(u,p)=>sha256('pp|'+usrNorm(u).toLowerCase()+'|'+p);
+function usrCall(par){return new Promise((res,rej)=>{const url=usrUrl();if(!url){rej(new Error('URL Apps Script belum diisi.'));return}
+  const cb='_usr'+Date.now()+Math.floor(Math.random()*1e6),sc=document.createElement('script');let done=false,tm;
+  const end=()=>{done=true;clearTimeout(tm);delete window[cb];sc.remove()};
+  window[cb]=d=>{if(!done){end();res(d)}};
+  tm=setTimeout(()=>{if(!done){end();rej(new Error('Server tidak menjawab. Cek URL dan pastikan akses penerapan "Siapa saja".'))}},25000);
+  sc.onerror=()=>{if(!done){end();rej(new Error('Tidak bisa terhubung ke server.'))}};
+  sc.src=url+(url.indexOf('?')<0?'?':'&')+new URLSearchParams(Object.assign({},par,{callback:cb})).toString();document.head.appendChild(sc)})}
+const usrAksesTxt=k=>{if(!k)return 'Semua cabang · semua tab · boleh export';const m=String(k).split('|'),c=(m[0]||'').split(',').map(x=>{const u=UNITS.find(y=>y.id===x);return u?u.name:x}),t=(m[1]||'').split(',').map(x=>(USR_TABS.find(y=>y[0]===x)||[0,x])[1]);return c.join(', ')+' · '+t.join(', ')+' · '+(m[2]==='0'?'hanya lihat':'boleh export')};
+function usrAksesBox(k){const m=String(k||'').split('|'),all=!k,c=all?UNITS.map(u=>u.id):(m[0]||'').split(','),t=all?USR_TABS.map(x=>x[0]):(m[1]||'').split(','),x=all?true:m[2]!=='0';
+  return `<div class="uak"><div><b>Cabang</b>${UNITS.map(u=>`<label><input type="checkbox" data-c="${u.id}"${c.indexOf(u.id)>=0?' checked':''}> ${esc(u.name)}</label>`).join('')}</div><div><b>Tab</b>${USR_TABS.map(y=>`<label><input type="checkbox" data-t="${y[0]}"${t.indexOf(y[0])>=0?' checked':''}> ${y[1]}</label>`).join('')}</div><div><b>Export</b><label><input type="checkbox" data-x${x?' checked':''}> Boleh export</label></div></div>`}
+function usrAksesRead(root){const c=[...root.querySelectorAll('input[data-c]:checked')].map(e=>e.dataset.c),t=[...root.querySelectorAll('input[data-t]:checked')].map(e=>e.dataset.t),x=root.querySelector('input[data-x]').checked;
+  if(!c.length||!t.length)return null;if(c.length===UNITS.length&&t.length===USR_TABS.length&&x)return '';return c.join(',')+'|'+t.join(',')+'|'+(x?'1':'0')}
+function renderUsr(){US.built=true;const url=usrUrl(),v=$('usrView');
+  let h='<div class="babar"><div class="bainfo" id="usrMsg"></div></div>';
+  if(!url)h+=`<div class="panel"><span class="t">URL Apps Script Kelola User</span><input id="usrUrl" class="ctl q" type="url" placeholder="https://script.google.com/macros/s/.../exec" style="flex:1 1 360px"><button class="btn" type="button" data-ua="url">Simpan URL</button><small>Pasang skrip Kelola User, terapkan sebagai aplikasi web (akses: Siapa saja), lalu tempel URL /exec di sini.</small></div>`;
+  else h+=`<div class="panel"><span class="t">Admin ${esc(USR_ADMIN)}</span><div class="pw"><input id="usrA" class="ctl" type="password" placeholder="Password admin" autocomplete="off" value=""></div><button class="btn" type="button" data-ua="load"${US.busy?' disabled':''}>${US.users?'Muat ulang daftar':'Buka daftar user'}</button>${US.users?'<button class="btn" type="button" data-ua="newf">Tambah user</button>':''}<button class="pill" type="button" data-ua="chgurl">Ganti URL</button></div>`;
+  if(US.edit){const e=US.edit;h+=`<div class="panel" id="usrEd"><span class="t">${e.m==='add'?'Tambah user baru':e.m==='akses'?'Atur akses: '+esc(e.u):'Reset password: '+esc(e.u)}</span>`
+    +(e.m==='add'?'<input id="usrN" class="ctl" type="text" placeholder="Username (nama lengkap)" autocomplete="off" maxlength="40"><input id="usrP" class="ctl" type="password" placeholder="Password (min. 6 karakter)" autocomplete="new-password">':'')
+    +(e.m==='reset'?'<input id="usrP" class="ctl" type="password" placeholder="Password baru (min. 6 karakter)" autocomplete="new-password">':'')
+    +(e.m!=='reset'?usrAksesBox(e.k||''):'')
+    +`<button class="btn" type="button" data-ua="save">Simpan</button><button class="pill" type="button" data-ua="cancel">Batal</button></div>`}
+  if(US.users){h+=`<div class="tw"><table id="usrT"><thead><tr><th>No.</th><th>Username</th><th>Status</th><th>Dibuat</th><th>Login terakhir</th><th>Akses</th><th>Aksi</th></tr></thead><tbody>`
+    +(US.users.length?US.users.map((u,i)=>`<tr><td class="n">${i+1}</td><td>${esc(u.user)}</td><td>${esc(u.status)}</td><td>${esc(u.dibuat)}</td><td>${esc(u.terakhir||'-')}</td><td>${esc(usrAksesTxt(u.akses))}</td><td class="uact"><button class="pill" type="button" data-ua="akses" data-u="${esc(u.user)}">Akses</button><button class="pill" type="button" data-ua="reset" data-u="${esc(u.user)}">Reset password</button><button class="pill" type="button" data-ua="status" data-u="${esc(u.user)}" data-s="${u.status==='Aktif'?'Nonaktif':'Aktif'}">${u.status==='Aktif'?'Nonaktifkan':'Aktifkan'}</button><button class="pill warn" type="button" data-ua="del" data-u="${esc(u.user)}">Hapus</button></td></tr>`).join(''):'<tr><td colspan="7" class="empty">Belum ada user.</td></tr>')+'</tbody></table></div>'}
+  v.innerHTML=h;const m=$('usrMsg');if(m){m.textContent=US.msg;m.style.color=US.err?'var(--bad)':''}}
+function usrSay(t,err){US.msg=t;US.err=!!err;const m=$('usrMsg');if(m){m.textContent=t;m.style.color=err?'var(--bad)':''}}
+async function usrRun(par,okMsg){US.busy=true;usrSay('Menghubungi server...');
+  try{const r=await usrCall(Object.assign({a:US.a},par));if(!r||!r.ok){usrSay((r&&r.msg)||'Gagal.',true);US.busy=false;return false}
+    if(par.action!=='list'){const l=await usrCall({action:'list',a:US.a});if(l&&l.ok)US.users=l.users}else US.users=r.users;
+    US.busy=false;US.edit=null;const msg=okMsg||'';renderUsr();usrSay(msg);return true}
+  catch(e){US.busy=false;usrSay(e.message,true);return false}}
+$('usrView').addEventListener('click',async e=>{const b=e.target.closest('[data-ua]');if(!b||US.busy)return;const a=b.dataset.ua,u=b.dataset.u;
+  if(a==='url'){const x=($('usrUrl').value||'').trim();if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(x)){usrSay('URL harus berbentuk https://script.google.com/macros/s/.../exec','1');return}try{localStorage.setItem('usr-url',x)}catch(er){}US.users=null;renderUsr();return}
+  if(a==='chgurl'){try{localStorage.removeItem('usr-url')}catch(er){}if(URL_USER){usrSay('URL sudah tertanam di file.');return}US.users=null;US.a='';renderUsr();return}
+  if(a==='load'){const p=($('usrA').value||'');if(!p){usrSay('Isi password admin dulu.',true);return}US.a=usrHash(USR_ADMIN,p);if(await usrRun({action:'list'},'Daftar dimuat.'))return;US.users=null;return}
+  if(a==='newf'){US.edit={m:'add'};renderUsr();return}
+  if(a==='cancel'){US.edit=null;renderUsr();return}
+  if(a==='akses'){const r=US.users.find(x=>x.user===u);US.edit={m:'akses',u:u,k:r?r.akses:''};renderUsr();return}
+  if(a==='reset'){US.edit={m:'reset',u:u};renderUsr();return}
+  if(a==='status'){await usrRun({action:'status',u:usrNorm(u).toLowerCase(),s:b.dataset.s},'Status '+u+' diubah menjadi '+b.dataset.s+'.');return}
+  if(a==='del'){if(!confirm('Hapus user "'+u+'" secara permanen?'))return;await usrRun({action:'del',u:usrNorm(u).toLowerCase()},'User '+u+' dihapus.');return}
+  if(a==='save'){const ed=US.edit,root=$('usrEd');
+    if(ed.m==='add'){const n=usrNorm($('usrN').value).replace(/[<>=+@"]/g,''),p=$('usrP').value,k=usrAksesRead(root);
+      if(n.length<3||n.length>40){usrSay('Username 3 sampai 40 karakter.',true);return}if(p.length<6){usrSay('Password minimal 6 karakter.',true);return}if(k===null){usrSay('Pilih minimal satu cabang dan satu tab.',true);return}
+      await usrRun({action:'add',u:n.toLowerCase(),n:n,p:usrHash(n,p),k:k},'User '+n+' ditambahkan.');return}
+    if(ed.m==='akses'){const k=usrAksesRead(root);if(k===null){usrSay('Pilih minimal satu cabang dan satu tab.',true);return}await usrRun({action:'akses',u:usrNorm(ed.u).toLowerCase(),k:k},'Akses '+ed.u+' disimpan.');return}
+    if(ed.m==='reset'){const p=$('usrP').value;if(p.length<6){usrSay('Password minimal 6 karakter.',true);return}await usrRun({action:'reset',u:usrNorm(ed.u).toLowerCase(),p:usrHash(ed.u,p)},'Password '+ed.u+' diubah.');return}}
+});
+
 /* ---- peristiwa ---- */
-$('tabs').addEventListener('click',e=>{const b=e.target.closest('.pill');if(!b)return;tab=b.dataset.t;$('lok').value='';renderTabs();fillLok();render()});
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('.pill');if(!b)return;tab=b.dataset.t;if(tab==='usr')US.built=false;$('lok').value='';renderTabs();fillLok();render()});
 $('flt').addEventListener('click',e=>{const b=e.target.closest('.pill');if(!b)return;mode=b.dataset.m;document.querySelectorAll('#flt .pill').forEach(p=>p.setAttribute('aria-pressed',String(p===b)));render()});
 ['q','lok'].forEach(id=>$(id).addEventListener('input',render));
 $('tbl').addEventListener('input',e=>{
