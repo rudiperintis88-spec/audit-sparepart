@@ -76,7 +76,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--font)}
 .ctl.q{flex:1 1 260px}
 .sp{flex:1 1 20px}
 .uak{display:flex;flex-wrap:wrap;gap:8px 28px;flex-basis:100%;font-size:14px}.uak>div{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center}.uak label{display:inline-flex;gap:6px;align-items:center}
-.uact{min-width:230px}.uact .pill{padding:6px 12px;margin:2px;font-size:13px}.panel .ctl{min-width:200px}
+.uact{min-width:260px}.ub{background:#0f172a;color:#fff;border:0;border-radius:14px;padding:14px 26px;font:inherit;font-weight:600;cursor:pointer}.ub[disabled]{opacity:.55;cursor:default}.urow{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:14px}.urow .ctl{min-width:240px}.uh{font-size:19px;margin:26px 0 12px}.ust-on{color:#15803d}.ust-off{color:var(--bad)}#usrAdd .uak{margin-bottom:6px}.uact .pill{padding:6px 12px;margin:2px;font-size:13px}.panel .ctl{min-width:200px}
 .msg{min-height:20px;color:var(--mute);font-size:14px;margin:-6px 0 12px}
 .panel{display:flex;flex-wrap:wrap;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px 24px;margin-bottom:18px}
 .panel .t{font-size:16px;margin-right:6px}
@@ -1012,22 +1012,23 @@ function usrCall(par){return new Promise((res,rej)=>{const url=usrUrl();if(!url)
   tm=setTimeout(()=>{if(!done){end();rej(new Error('Server tidak menjawab. Cek URL dan pastikan akses penerapan "Siapa saja".'))}},25000);
   sc.onerror=()=>{if(!done){end();rej(new Error('Tidak bisa terhubung ke server.'))}};
   sc.src=url+(url.indexOf('?')<0?'?':'&')+new URLSearchParams(Object.assign({},par,{callback:cb})).toString();document.head.appendChild(sc)})}
-const usrAksesTxt=k=>{if(!k)return 'Semua cabang · semua tab · boleh export';const m=String(k).split('|'),c=(m[0]||'').split(',').map(x=>{const u=UNITS.find(y=>y.id===x);return u?u.name:x}),t=(m[1]||'').split(',').map(x=>(USR_TABS.find(y=>y[0]===x)||[0,x])[1]);return c.join(', ')+' · '+t.join(', ')+' · '+(m[2]==='0'?'hanya lihat':'boleh export')};
+const usrAksesTxt=k=>{if(!k)return 'Semua';const m=String(k).split('|'),cs=(m[0]||'').split(','),ts=(m[1]||'').split(','),c=cs.map(x=>{const u=UNITS.find(y=>y.id===x);return u?u.name:x});let r=cs.length===UNITS.length?'Semua cabang':c.join(', ');if(ts.length<USR_TABS.length)r+=' · tab: '+ts.map(x=>(USR_TABS.find(y=>y[0]===x)||[0,x])[1]).join(', ');if(m[2]==='0')r+=' · hanya lihat';return r};
 function usrAksesBox(k){const m=String(k||'').split('|'),all=!k,c=all?UNITS.map(u=>u.id):(m[0]||'').split(','),t=all?USR_TABS.map(x=>x[0]):(m[1]||'').split(','),x=all?true:m[2]!=='0';
-  return `<div class="uak"><div><b>Cabang</b>${UNITS.map(u=>`<label><input type="checkbox" data-c="${u.id}"${c.indexOf(u.id)>=0?' checked':''}> ${esc(u.name)}</label>`).join('')}</div><div><b>Tab</b>${USR_TABS.map(y=>`<label><input type="checkbox" data-t="${y[0]}"${t.indexOf(y[0])>=0?' checked':''}> ${y[1]}</label>`).join('')}</div><div><b>Export</b><label><input type="checkbox" data-x${x?' checked':''}> Boleh export</label></div></div>`}
+  return `<div class="uak"><div><b>Cabang:</b>${UNITS.map(u=>`<label><input type="checkbox" data-c="${u.id}"${c.indexOf(u.id)>=0?' checked':''}> ${esc(u.name)}</label>`).join('')}</div><div><b>Tab:</b>${USR_TABS.map(y=>`<label><input type="checkbox" data-t="${y[0]}"${t.indexOf(y[0])>=0?' checked':''}> ${y[1]}</label>`).join('')}</div><div><b>Export:</b><label><input type="checkbox" data-x${x?' checked':''}> Boleh export Excel / PDF</label></div></div>`}
 function usrAksesRead(root){const c=[...root.querySelectorAll('input[data-c]:checked')].map(e=>e.dataset.c),t=[...root.querySelectorAll('input[data-t]:checked')].map(e=>e.dataset.t),x=root.querySelector('input[data-x]').checked;
   if(!c.length||!t.length)return null;if(c.length===UNITS.length&&t.length===USR_TABS.length&&x)return '';return c.join(',')+'|'+t.join(',')+'|'+(x?'1':'0')}
-function renderUsr(){US.built=true;const url=usrUrl(),v=$('usrView');
-  let h='<div class="babar"><div class="bainfo" id="usrMsg"></div></div>';
-  if(!url)h+=`<div class="panel"><span class="t">URL Apps Script Kelola User</span><input id="usrUrl" class="ctl q" type="url" placeholder="https://script.google.com/macros/s/.../exec" style="flex:1 1 360px"><button class="btn" type="button" data-ua="url">Simpan URL</button><small>Pasang skrip Kelola User, terapkan sebagai aplikasi web (akses: Siapa saja), lalu tempel URL /exec di sini.</small></div>`;
-  else h+=`<div class="panel"><span class="t">Admin ${esc(USR_ADMIN)}</span><div class="pw"><input id="usrA" class="ctl" type="password" placeholder="Password admin" autocomplete="off" value=""></div><button class="btn" type="button" data-ua="load"${US.busy?' disabled':''}>${US.users?'Muat ulang daftar':'Buka daftar user'}</button>${US.users?'<button class="btn" type="button" data-ua="newf">Tambah user</button>':''}<button class="pill" type="button" data-ua="chgurl">Ganti URL</button></div>`;
-  if(US.edit){const e=US.edit;h+=`<div class="panel" id="usrEd"><span class="t">${e.m==='add'?'Tambah user baru':e.m==='akses'?'Atur akses: '+esc(e.u):'Reset password: '+esc(e.u)}</span>`
-    +(e.m==='add'?'<input id="usrN" class="ctl" type="text" placeholder="Username (nama lengkap)" autocomplete="off" maxlength="40"><input id="usrP" class="ctl" type="password" placeholder="Password (min. 6 karakter)" autocomplete="new-password">':'')
-    +(e.m==='reset'?'<input id="usrP" class="ctl" type="password" placeholder="Password baru (min. 6 karakter)" autocomplete="new-password">':'')
-    +(e.m!=='reset'?usrAksesBox(e.k||''):'')
-    +`<button class="btn" type="button" data-ua="save">Simpan</button><button class="pill" type="button" data-ua="cancel">Batal</button></div>`}
-  if(US.users){h+=`<div class="tw"><table id="usrT"><thead><tr><th>No.</th><th>Username</th><th>Status</th><th>Dibuat</th><th>Login terakhir</th><th>Akses</th><th>Aksi</th></tr></thead><tbody>`
-    +(US.users.length?US.users.map((u,i)=>`<tr><td class="n">${i+1}</td><td>${esc(u.user)}</td><td>${esc(u.status)}</td><td>${esc(u.dibuat)}</td><td>${esc(u.terakhir||'-')}</td><td>${esc(usrAksesTxt(u.akses))}</td><td class="uact"><button class="pill" type="button" data-ua="akses" data-u="${esc(u.user)}">Akses</button><button class="pill" type="button" data-ua="reset" data-u="${esc(u.user)}">Reset password</button><button class="pill" type="button" data-ua="status" data-u="${esc(u.user)}" data-s="${u.status==='Aktif'?'Nonaktif':'Aktif'}">${u.status==='Aktif'?'Nonaktifkan':'Aktifkan'}</button><button class="pill warn" type="button" data-ua="del" data-u="${esc(u.user)}">Hapus</button></td></tr>`).join(''):'<tr><td colspan="7" class="empty">Belum ada user.</td></tr>')+'</tbody></table></div>'}
+function renderUsr(){US.built=true;const url=usrUrl(),v=$('usrView'),L=!!US.users;
+  let h='<div class="bainfo" id="usrMsg" style="margin:0 0 12px"></div>';
+  if(!url)h+=`<div class="panel"><span class="t">URL Apps Script Kelola User</span><input id="usrUrl" class="ctl q" type="url" placeholder="https://script.google.com/macros/s/.../exec" style="flex:1 1 360px"><button class="ub" type="button" data-ua="url">Simpan URL</button><small>Pasang skrip Kelola User, terapkan sebagai aplikasi web (akses: Siapa saja), lalu tempel URL /exec di sini.</small></div>`;
+  else if(!L)h+=`<div class="panel"><span class="t">Admin ${esc(USR_ADMIN)}</span><input id="usrA" class="ctl" type="password" placeholder="Password admin" autocomplete="off" value=""><button class="ub" type="button" data-ua="load"${US.busy?' disabled':''}>Buka daftar user</button></div>`;
+  else{
+    h+=`<div style="margin-bottom:18px"><button class="ub" type="button" data-ua="load2"${US.busy?' disabled':''}>Muat ulang</button></div>`;
+    h+=`<div id="usrAdd"><div class="urow"><b>Daftarkan user baru</b><input id="usrN" class="ctl" type="text" placeholder="Username" autocomplete="off" maxlength="40"><input id="usrP" class="ctl" type="password" placeholder="Password (min. 6 karakter)" autocomplete="new-password"><button class="ub" type="button" data-ua="add"${US.busy?' disabled':''}>Tambah</button></div>${usrAksesBox('')}</div>`;
+    if(US.edit){const e=US.edit;h+=`<div class="panel" id="usrEd" style="margin-top:18px"><span class="t">${e.m==='akses'?'Atur akses: '+esc(e.u):'Reset password: '+esc(e.u)}</span>`
+      +(e.m==='reset'?'<input id="usrP2" class="ctl" type="password" placeholder="Password baru (min. 6 karakter)" autocomplete="new-password">':usrAksesBox(e.k||''))
+      +`<button class="ub" type="button" data-ua="save">Simpan</button><button class="pill" type="button" data-ua="cancel">Batal</button></div>`}
+    h+=`<h3 class="uh">User terdaftar (${US.users.length})</h3><div class="tw"><table id="usrT"><thead><tr><th>No</th><th>Username</th><th>Status</th><th>Dibuat</th><th>Login terakhir</th><th>Akses</th><th>Aksi</th></tr></thead><tbody>`
+      +(US.users.length?US.users.map((u,i)=>`<tr><td class="n">${i+1}</td><td>${esc(u.user)}</td><td><b class="${u.status==='Aktif'?'ust-on':'ust-off'}">${esc(u.status)}</b></td><td>${esc(u.dibuat)}</td><td>${esc(u.terakhir||'-')}</td><td>${esc(usrAksesTxt(u.akses))}</td><td class="uact"><button class="pill" type="button" data-ua="akses" data-u="${esc(u.user)}">Atur akses</button><button class="pill" type="button" data-ua="status" data-u="${esc(u.user)}" data-s="${u.status==='Aktif'?'Nonaktif':'Aktif'}">${u.status==='Aktif'?'Nonaktifkan':'Aktifkan'}</button><button class="pill" type="button" data-ua="reset" data-u="${esc(u.user)}">Reset password</button><button class="pill warn" type="button" data-ua="del" data-u="${esc(u.user)}">Hapus</button></td></tr>`).join(''):'<tr><td colspan="7" class="empty">Belum ada user.</td></tr>')+'</tbody></table></div>'}
   v.innerHTML=h;const m=$('usrMsg');if(m){m.textContent=US.msg;m.style.color=US.err?'var(--bad)':''}}
 function usrSay(t,err){US.msg=t;US.err=!!err;const m=$('usrMsg');if(m){m.textContent=t;m.style.color=err?'var(--bad)':''}}
 async function usrRun(par,okMsg){US.busy=true;usrSay('Menghubungi server...');
@@ -1038,6 +1039,10 @@ async function usrRun(par,okMsg){US.busy=true;usrSay('Menghubungi server...');
 $('usrView').addEventListener('click',async e=>{const b=e.target.closest('[data-ua]');if(!b||US.busy)return;const a=b.dataset.ua,u=b.dataset.u;
   if(a==='url'){const x=($('usrUrl').value||'').trim();if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(x)){usrSay('URL harus berbentuk https://script.google.com/macros/s/.../exec','1');return}try{localStorage.setItem('usr-url',x)}catch(er){}US.users=null;renderUsr();return}
   if(a==='chgurl'){try{localStorage.removeItem('usr-url')}catch(er){}if(URL_USER){usrSay('URL sudah tertanam di file.');return}US.users=null;US.a='';renderUsr();return}
+  if(a==='load2'){await usrRun({action:'list'},'Daftar dimuat ulang.');return}
+  if(a==='add'){const root=$('usrAdd'),n=usrNorm($('usrN').value).replace(/[<>=+@"]/g,''),p=$('usrP').value,k=usrAksesRead(root);
+    if(n.length<3||n.length>40){usrSay('Username 3 sampai 40 karakter.',true);return}if(p.length<6){usrSay('Password minimal 6 karakter.',true);return}if(k===null){usrSay('Pilih minimal satu cabang dan satu tab.',true);return}
+    await usrRun({action:'add',u:n.toLowerCase(),n:n,p:usrHash(n,p),k:k},'User '+n+' ditambahkan.');return}
   if(a==='load'){const p=($('usrA').value||'');if(!p){usrSay('Isi password admin dulu.',true);return}US.a=usrHash(USR_ADMIN,p);if(await usrRun({action:'list'},'Daftar dimuat.'))return;US.users=null;return}
   if(a==='newf'){US.edit={m:'add'};renderUsr();return}
   if(a==='cancel'){US.edit=null;renderUsr();return}
@@ -1050,7 +1055,7 @@ $('usrView').addEventListener('click',async e=>{const b=e.target.closest('[data-
       if(n.length<3||n.length>40){usrSay('Username 3 sampai 40 karakter.',true);return}if(p.length<6){usrSay('Password minimal 6 karakter.',true);return}if(k===null){usrSay('Pilih minimal satu cabang dan satu tab.',true);return}
       await usrRun({action:'add',u:n.toLowerCase(),n:n,p:usrHash(n,p),k:k},'User '+n+' ditambahkan.');return}
     if(ed.m==='akses'){const k=usrAksesRead(root);if(k===null){usrSay('Pilih minimal satu cabang dan satu tab.',true);return}await usrRun({action:'akses',u:usrNorm(ed.u).toLowerCase(),k:k},'Akses '+ed.u+' disimpan.');return}
-    if(ed.m==='reset'){const p=$('usrP').value;if(p.length<6){usrSay('Password minimal 6 karakter.',true);return}await usrRun({action:'reset',u:usrNorm(ed.u).toLowerCase(),p:usrHash(ed.u,p)},'Password '+ed.u+' diubah.');return}}
+    if(ed.m==='reset'){const p=$('usrP2').value;if(p.length<6){usrSay('Password minimal 6 karakter.',true);return}await usrRun({action:'reset',u:usrNorm(ed.u).toLowerCase(),p:usrHash(ed.u,p)},'Password '+ed.u+' diubah.');return}}
 });
 
 /* ---- peristiwa ---- */
