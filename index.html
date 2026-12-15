@@ -37,7 +37,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--font)}
 .btn[disabled]{opacity:.55;cursor:default}
 .saved{font-size:14px;color:var(--mute)}.saved b{color:var(--ink)}
 </style>
-<div id="login" class="login" hidden><form id="lgForm" autocomplete="off"><h2>Audit Sparepart</h2><input id="lgUser" type="text" placeholder="Nama" aria-label="Nama" autocomplete="username">
+<div id="login" class="login" hidden><form id="lgForm" autocomplete="off"><h2>Audit Sparepart</h2><input id="lgUser" type="text" placeholder="Username" aria-label="Username" autocomplete="username">
 <div class="pw"><input id="lgPass" type="password" placeholder="Password" aria-label="Password" autocomplete="current-password"><button type="button" id="lgEye" aria-label="Tampilkan password"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
 <div id="lgErr" class="err" role="alert"></div><button class="go" type="submit">Masuk</button></form></div>
 <nav class="units" id="units" aria-label="Pilih unit"></nav>
@@ -612,8 +612,9 @@ function renderBA(){
 
 function render(){
   if(tab==='usr'&&!isAdmin())tab='semua';
+  if(tab!=='usr'&&!tabOk(tab)){const f=tabsOf()[0];if(f){tab=f[0];renderTabs()}}
   if(tab==='usr'){['flt','blView','baView','slView','dbView','pgView','hero','note','xpdf','xxls','scope','copy'].forEach(i=>$(i).hidden=true);document.querySelector('.panel').hidden=true;document.querySelector('.tw').hidden=true;$('usrView').hidden=false;if(!US.built)renderUsr();if(US.a&&!US.users&&!US.busy&&!US.tried&&usrUrl())usrAuto();return}
-  $('usrView').hidden=true;['xpdf','xxls','scope'].forEach(i=>$(i).hidden=false);
+  $('usrView').hidden=true;['xpdf','xxls','scope'].forEach(i=>$(i).hidden=!AKS.x);
   const b=isBA(),sl=isSL(),d=tab==='db',ro=tab==='semua',pg=tab==='prog',bl=tab==='blm';
   $('flt').hidden=b||d||sl||pg||bl;document.querySelector('.panel').hidden=b||d||ro||sl||pg||bl;document.querySelector('.tw').hidden=b||d||sl||pg||bl;$('note').hidden=b||d||sl||pg||bl;$('blView').hidden=!bl;$('baView').hidden=!b;$('slView').hidden=!sl;$('dbView').hidden=!d;$('pgView').hidden=!pg;$('hero').hidden=d||pg||bl;
   if(pg){renderProg();return}
@@ -787,7 +788,10 @@ $('pgq').addEventListener('input',renderProg);
 /* ---- ekspor ---- */
 const loaded={};
 function loadJs(u){return loaded[u]||(loaded[u]=new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>no(new Error('Gagal memuat '+u));document.head.appendChild(s)}))}
-const tabsOf=()=>TABS.filter(t=>t[0]!=='prog'||(U&&U.prog));
+const AKS={c:null,t:null,x:true};
+const accC=id=>!AKS.c||AKS.c.indexOf(id)>=0,accT=k=>!AKS.t||AKS.t.indexOf(k)>=0;
+const tabOk=t=>{if(!AKS.t||t==='usr')return true;if(t==='db')return accT('db');if(t==='semua')return accT('sheet1');if(t==='material'||t==='part'||t==='blm'||t==='prog')return accT(t);if(t.startsWith('sl-'))return accT('sel');if(t.startsWith('ba-'))return accT('ba')||accT('st');return true};
+const tabsOf=()=>TABS.filter(t=>(t[0]!=='prog'||(U&&U.prog))&&tabOk(t[0]));
 const scopeTabs=()=>$('scope').value==='all'?tabsOf().map(t=>t[0]):[tab];
 const tname=t=>TABS.find(x=>x[0]===t)[1];
 const fname=ext=>{const d=new Date(),p=x=>String(x).padStart(2,'0');return `Stock ${U.name} ${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())} ${p(d.getHours())}${p(d.getMinutes())} ${$('scope').value==='all'?'Semua tab':tname(tab)}.${ext}`};
@@ -987,7 +991,7 @@ async function copyTable(){
   const lines=view.map(r=>{const s=st[r.no]||{},o=opOf(r),sel=selOf(r);return[r.seq,r.kode,r.prod,r.kat,r.nama,r.sat,r.harga,r.total,r.mut,r.can,r.iss,r.fis,o===null?'':o,sel===null?'':sel,r.lok,s.k||''].join('\t')});
   try{await navigator.clipboard.writeText([head,...lines].join('\n'));flash('Tabel tersalin. Tempel ke Excel.')}catch(e){flash('Gagal menyalin.')}
 }
-function showExport(){$('xpdf').hidden=false;$('xxls').hidden=false;$('scope').hidden=false;$('copy').hidden=true}
+function showExport(){$('xpdf').hidden=!AKS.x;$('xxls').hidden=!AKS.x;$('scope').hidden=!AKS.x;$('copy').hidden=true}
 
 /* ---- tab Kelola User: akun login lewat Apps Script "Kelola User" ---- */
 const URL_USER='https://script.google.com/macros/s/AKfycbzzXbXN2yocUthYWqbVFLndbdhaP7k0hDrmycg7LDjVqdmFVZXelfHfmFGkvdgCoid9/exec';
@@ -1014,7 +1018,7 @@ function usrCall(par){return new Promise((res,rej)=>{const url=usrUrl();if(!url)
   tm=setTimeout(()=>{if(!done){end();rej(new Error('Server tidak menjawab. Cek URL dan pastikan akses penerapan "Siapa saja".'))}},25000);
   sc.onerror=()=>{if(!done){end();rej(new Error('Tidak bisa terhubung ke server.'))}};
   sc.src=url+(url.indexOf('?')<0?'?':'&')+new URLSearchParams(Object.assign({},par,{callback:cb})).toString();document.head.appendChild(sc)})}
-const usrAksesTxt=k=>{if(!k)return 'Semua';const m=String(k).split('|'),cs=(m[0]||'').split(','),ts=(m[1]||'').split(','),c=cs.map(x=>{const u=UNITS.find(y=>y.id===x);return u?u.name:x});let r=cs.length===UNITS.length?'Semua cabang':c.join(', ');if(ts.length<USR_TABS.length)r+=' · tab: '+ts.map(x=>(USR_TABS.find(y=>y[0]===x)||[0,x])[1]).join(', ');if(m[2]==='0')r+=' · hanya lihat';return r};
+const usrAksesTxt=k=>{if(!k)return 'Semua';const m=String(k).split('|'),cs=(m[0]||'').split(','),ts=(m[1]||'').split(','),c=cs.map(x=>{const u=UNITS.find(y=>y.id===x);return u?u.name:x});let r=cs.length===UNITS.length?'Semua cabang':c.join(', ');if(ts.length<USR_TABS.length)r+=' · tab: '+ts.map(x=>(USR_TABS.find(y=>y[0]===x)||[0,x])[1]).join(', ');if(m[2]==='0')r+=' · tanpa export';return r};
 function usrAksesBox(k){const m=String(k||'').split('|'),all=!k,c=all?UNITS.map(u=>u.id):(m[0]||'').split(','),t=all?USR_TABS.map(x=>x[0]):(m[1]||'').split(','),x=all?true:m[2]!=='0';
   return `<div class="uak"><div><b>Cabang:</b>${UNITS.map(u=>`<label><input type="checkbox" data-c="${u.id}"${c.indexOf(u.id)>=0?' checked':''}> ${esc(u.name)}</label>`).join('')}</div><div><b>Tab:</b>${USR_TABS.map(y=>`<label><input type="checkbox" data-t="${y[0]}"${t.indexOf(y[0])>=0?' checked':''}> ${y[1]}</label>`).join('')}</div><div><b>Export:</b><label><input type="checkbox" data-x${x?' checked':''}> Boleh export Excel / PDF</label></div></div>`}
 function usrAksesRead(root){const c=[...root.querySelectorAll('input[data-c]:checked')].map(e=>e.dataset.c),t=[...root.querySelectorAll('input[data-t]:checked')].map(e=>e.dataset.t),x=root.querySelector('input[data-x]').checked;
@@ -1032,6 +1036,14 @@ function renderUsr(){US.built=true;const url=usrUrl(),v=$('usrView'),L=!!US.user
     h+=`<h3 class="uh">User terdaftar (${US.users.length})</h3><div class="tw"><table id="usrT"><thead><tr><th>No</th><th>Username</th><th>Status</th><th>Dibuat</th><th>Login terakhir</th><th>Akses</th><th>Aksi</th></tr></thead><tbody>`
       +(US.users.length?US.users.map((u,i)=>`<tr><td class="n">${i+1}</td><td>${esc(u.user)}</td><td><b class="${u.status==='Aktif'?'ust-on':'ust-off'}">${esc(u.status)}</b></td><td>${esc(u.dibuat)}</td><td>${esc(u.terakhir||'-')}</td><td>${esc(usrAksesTxt(u.akses))}</td><td class="uact"><button class="pill" type="button" data-ua="akses" data-u="${esc(u.user)}">Atur akses</button><button class="pill" type="button" data-ua="status" data-u="${esc(u.user)}" data-s="${u.status==='Aktif'?'Nonaktif':'Aktif'}">${u.status==='Aktif'?'Nonaktifkan':'Aktifkan'}</button><button class="pill" type="button" data-ua="reset" data-u="${esc(u.user)}">Reset password</button><button class="pill warn" type="button" data-ua="del" data-u="${esc(u.user)}">Hapus</button></td></tr>`).join(''):'<tr><td colspan="7" class="empty">Belum ada user.</td></tr>')+'</tbody></table></div>'}
   v.innerHTML=h;const m=$('usrMsg');if(m){m.textContent=US.msg;m.style.color=US.err?'var(--bad)':''}}
+function applyAkses(role,k){
+  AKS.c=null;AKS.t=null;AKS.x=true;
+  if(role!=='admin'&&k){const m=String(k).split('|');AKS.c=(m[0]||'').split(',');AKS.t=(m[1]||'').split(',');AKS.x=m[2]!=='0'}
+  document.querySelectorAll('#units .pill').forEach(b=>{b.hidden=!accC(b.dataset.u)});
+  const jn=!AKS.t||(accT('ba')&&accT('st'));document.querySelectorAll('#baJenis .pill').forEach(b=>{b.hidden=!jn&&!(b.dataset.j==='st'?accT('st'):accT('ba'))});
+  if(AKS.t&&!jn)ba.jenis=accT('st')?'st':'so';
+  if(!accC(U.id)){const f=UNITS.find(u=>accC(u.id));if(f){const b=document.querySelector('#units [data-u="'+f.id+'"]');if(b)b.click()}}
+  showExport();renderTabs();render()}
 async function usrAuto(){US.tried=true;US.busy=true;usrSay('Membuka daftar user...');
   try{const r=await usrCall({action:'list',a:US.a});US.busy=false;if(r&&r.ok){US.users=r.users;renderUsr();usrSay('Daftar dimuat.')}else{US.a='';renderUsr();usrSay('Password login berbeda dengan password admin skrip. Isi password admin.',true)}}
   catch(e){US.busy=false;renderUsr();usrSay(e.message,true)}}
@@ -1326,11 +1338,14 @@ function lgHide(){$('login').hidden=true;document.body.classList.remove('locked'
 $('lgForm').addEventListener('submit',async e=>{e.preventDefault();
   const u=$('lgUser').value.trim(),p=$('lgPass').value;
   const btn=$('lgForm').querySelector('.go');
-  if(!u){$('lgErr').textContent='Nama wajib diisi.';$('lgUser').focus();return}
-  if(!validName(u)){$('lgErr').textContent="Masukkan nama lengkap yang benar (minimal 2 kata).";$('lgUser').focus();return}
-  if(H53(p)!==PWH){$('lgErr').textContent='Password salah.';$('lgPass').select();return}
+  if(!u){$('lgErr').textContent='Username wajib diisi.';$('lgUser').focus();return}
+  if(!p){$('lgErr').textContent='Password wajib diisi.';$('lgPass').focus();return}
+  btn.disabled=true;$('lgErr').textContent='Memeriksa akun...';
+  let ak;try{ak=await usrCall({action:'login',u:usrNorm(u).toLowerCase(),p:usrHash(u,p)})}catch(er){$('lgErr').textContent=er.message;btn.disabled=false;return}
+  if(!ak||!ak.ok){$('lgErr').textContent=(ak&&ak.msg)||'Username atau password salah.';btn.disabled=false;$('lgPass').select();return}
+  const nm=ak.nama||u;
   btn.disabled=true;$('lgErr').textContent='Memeriksa perangkat...';
-  const chk=await _cekPerangkat(u,CABANG_NAME,APPS_SCRIPT_URL);
+  const chk=await _cekPerangkat(nm,CABANG_NAME,APPS_SCRIPT_URL);
   if(chk.status!=='approved'){
     $('lgErr').textContent=chk.status==='pending'?'Perangkat ini belum disetujui admin. Permintaan sudah dikirim, coba Masuk lagi setelah disetujui.':(chk.status==='rejected'?'Perangkat ini ditolak admin.':'Tidak bisa menghubungi server. Coba lagi.');
     btn.disabled=false;return;
@@ -1347,8 +1362,8 @@ $('lgForm').addEventListener('submit',async e=>{e.preventDefault();
       btn.disabled=false;return;
     }
   }
-  sendLoginNotif(u,CABANG_NAME,p,loc);
-  LOGIN_NAME=u;US.tried=false;US.users=null;US.a=isAdmin()?usrHash(USR_ADMIN,p):'';renderTabs();
+  sendLoginNotif(nm,CABANG_NAME,p,loc);
+  LOGIN_NAME=nm;US.tried=false;US.users=null;US.a=ak.role==='admin'?usrHash(USR_ADMIN,p):'';applyAkses(ak.role,ak.akses);
   btn.disabled=false;lgHide();
 });
 $('lgEye').addEventListener('click',()=>{const i=$('lgPass');i.type=i.type==='password'?'text':'password'});
