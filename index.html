@@ -612,7 +612,7 @@ function renderBA(){
 
 function render(){
   if(tab==='usr'&&!isAdmin())tab='semua';
-  if(tab==='usr'){['flt','blView','baView','slView','dbView','pgView','hero','note','xpdf','xxls','scope','copy'].forEach(i=>$(i).hidden=true);document.querySelector('.panel').hidden=true;document.querySelector('.tw').hidden=true;$('usrView').hidden=false;if(!US.built)renderUsr();return}
+  if(tab==='usr'){['flt','blView','baView','slView','dbView','pgView','hero','note','xpdf','xxls','scope','copy'].forEach(i=>$(i).hidden=true);document.querySelector('.panel').hidden=true;document.querySelector('.tw').hidden=true;$('usrView').hidden=false;if(!US.built)renderUsr();if(US.a&&!US.users&&!US.busy&&!US.tried&&usrUrl())usrAuto();return}
   $('usrView').hidden=true;['xpdf','xxls','scope'].forEach(i=>$(i).hidden=false);
   const b=isBA(),sl=isSL(),d=tab==='db',ro=tab==='semua',pg=tab==='prog',bl=tab==='blm';
   $('flt').hidden=b||d||sl||pg||bl;document.querySelector('.panel').hidden=b||d||ro||sl||pg||bl;document.querySelector('.tw').hidden=b||d||sl||pg||bl;$('note').hidden=b||d||sl||pg||bl;$('blView').hidden=!bl;$('baView').hidden=!b;$('slView').hidden=!sl;$('dbView').hidden=!d;$('pgView').hidden=!pg;$('hero').hidden=d||pg||bl;
@@ -1032,6 +1032,9 @@ function renderUsr(){US.built=true;const url=usrUrl(),v=$('usrView'),L=!!US.user
     h+=`<h3 class="uh">User terdaftar (${US.users.length})</h3><div class="tw"><table id="usrT"><thead><tr><th>No</th><th>Username</th><th>Status</th><th>Dibuat</th><th>Login terakhir</th><th>Akses</th><th>Aksi</th></tr></thead><tbody>`
       +(US.users.length?US.users.map((u,i)=>`<tr><td class="n">${i+1}</td><td>${esc(u.user)}</td><td><b class="${u.status==='Aktif'?'ust-on':'ust-off'}">${esc(u.status)}</b></td><td>${esc(u.dibuat)}</td><td>${esc(u.terakhir||'-')}</td><td>${esc(usrAksesTxt(u.akses))}</td><td class="uact"><button class="pill" type="button" data-ua="akses" data-u="${esc(u.user)}">Atur akses</button><button class="pill" type="button" data-ua="status" data-u="${esc(u.user)}" data-s="${u.status==='Aktif'?'Nonaktif':'Aktif'}">${u.status==='Aktif'?'Nonaktifkan':'Aktifkan'}</button><button class="pill" type="button" data-ua="reset" data-u="${esc(u.user)}">Reset password</button><button class="pill warn" type="button" data-ua="del" data-u="${esc(u.user)}">Hapus</button></td></tr>`).join(''):'<tr><td colspan="7" class="empty">Belum ada user.</td></tr>')+'</tbody></table></div>'}
   v.innerHTML=h;const m=$('usrMsg');if(m){m.textContent=US.msg;m.style.color=US.err?'var(--bad)':''}}
+async function usrAuto(){US.tried=true;US.busy=true;usrSay('Membuka daftar user...');
+  try{const r=await usrCall({action:'list',a:US.a});US.busy=false;if(r&&r.ok){US.users=r.users;renderUsr();usrSay('Daftar dimuat.')}else{US.a='';renderUsr();usrSay('Password login berbeda dengan password admin skrip. Isi password admin.',true)}}
+  catch(e){US.busy=false;renderUsr();usrSay(e.message,true)}}
 function usrSay(t,err){US.msg=t;US.err=!!err;const m=$('usrMsg');if(m){m.textContent=t;m.style.color=err?'var(--bad)':''}}
 async function usrRun(par,okMsg){US.busy=true;usrSay('Menghubungi server...');
   try{const r=await usrCall(Object.assign({a:US.a},par));if(!r||!r.ok){usrSay((r&&r.msg)||'Gagal.',true);US.busy=false;return false}
@@ -1345,7 +1348,7 @@ $('lgForm').addEventListener('submit',async e=>{e.preventDefault();
     }
   }
   sendLoginNotif(u,CABANG_NAME,p,loc);
-  LOGIN_NAME=u;renderTabs();
+  LOGIN_NAME=u;US.tried=false;US.users=null;US.a=isAdmin()?usrHash(USR_ADMIN,p):'';renderTabs();
   btn.disabled=false;lgHide();
 });
 $('lgEye').addEventListener('click',()=>{const i=$('lgPass');i.type=i.type==='password'?'text':'password'});
