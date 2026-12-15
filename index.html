@@ -611,6 +611,7 @@ function renderBA(){
 }
 
 function render(){
+  if(tab==='usr'&&!isAdmin())tab='semua';
   if(tab==='usr'){['flt','blView','baView','slView','dbView','pgView','hero','note','xpdf','xxls','scope','copy'].forEach(i=>$(i).hidden=true);document.querySelector('.panel').hidden=true;document.querySelector('.tw').hidden=true;$('usrView').hidden=false;if(!US.built)renderUsr();return}
   $('usrView').hidden=true;['xpdf','xxls','scope'].forEach(i=>$(i).hidden=false);
   const b=isBA(),sl=isSL(),d=tab==='db',ro=tab==='semua',pg=tab==='prog',bl=tab==='blm';
@@ -627,7 +628,7 @@ function render(){
   renderFoot();
   $('note').textContent=`Menampilkan ${fmt(view.length)} dari ${fmt(getBase(tab).length)} barang${tab==='semua'?' (urutan Kode Barang, Fisik 0 di paling bawah). Kolom Opname dan Keterangan hanya terbaca di sini: isi di tab Material atau Part, otomatis ikut terisi.':' (urutan Lokasi, Fisik 0 di paling bawah).'}`;
 }
-function renderTabs(){$('tabs').innerHTML=tabsOf().concat([['usr','Kelola User']]).map(t=>((t[0]==='ba-material'||t[0]==='sl-material'||t[0]==='prog'||t[0]==='usr')?'<span class="sep"></span>':'')+`<button class="pill" type="button" data-t="${t[0]}" aria-pressed="${t[0]===tab}">${t[1]}</button>`).join('')}
+function renderTabs(){$('tabs').innerHTML=tabsOf().concat(isAdmin()?[['usr','Kelola User']]:[]).map(t=>((t[0]==='ba-material'||t[0]==='sl-material'||t[0]==='prog'||t[0]==='usr')?'<span class="sep"></span>':'')+`<button class="pill" type="button" data-t="${t[0]}" aria-pressed="${t[0]===tab}">${t[1]}</button>`).join('')}
 
 /* ---- Perbandingan dengan sheet Program (Laporan Inventory Stock Part) ---- */
 const PGST={same:'Sama (Aman)',diff:'Berbeda',onlyO:'Tidak ada di Program',onlyP:'Tidak ada di Data Otoxpert'};
@@ -1004,6 +1005,7 @@ function sha256(s){const b=new TextEncoder().encode(s),l=b.length,n=((l+8)>>6)+1
     [a,b2,c,d,e,f,g,h].forEach((v,i)=>{H[i]=(H[i]+v)>>>0})}
   return H.map(x=>x.toString(16).padStart(8,'0')).join('')}
 const usrNorm=s=>String(s||'').trim().replace(/\s+/g,' ');
+let LOGIN_NAME='';const isAdmin=()=>usrNorm(LOGIN_NAME).toLowerCase()===usrNorm(USR_ADMIN).toLowerCase();
 const usrHash=(u,p)=>sha256('pp|'+usrNorm(u).toLowerCase()+'|'+p);
 function usrCall(par){return new Promise((res,rej)=>{const url=usrUrl();if(!url){rej(new Error('URL Apps Script belum diisi.'));return}
   const cb='_usr'+Date.now()+Math.floor(Math.random()*1e6),sc=document.createElement('script');let done=false,tm;
@@ -1020,12 +1022,12 @@ function usrAksesRead(root){const c=[...root.querySelectorAll('input[data-c]:che
 function renderUsr(){US.built=true;const url=usrUrl(),v=$('usrView'),L=!!US.users;
   let h='<div class="bainfo" id="usrMsg" style="margin:0 0 12px"></div>';
   if(!url)h+=`<div class="panel"><span class="t">URL Apps Script Kelola User</span><input id="usrUrl" class="ctl q" type="url" placeholder="https://script.google.com/macros/s/.../exec" style="flex:1 1 360px"><button class="ub" type="button" data-ua="url">Simpan URL</button><small>Pasang skrip Kelola User, terapkan sebagai aplikasi web (akses: Siapa saja), lalu tempel URL /exec di sini.</small></div>`;
-  else if(!L)h+=`<div class="panel"><span class="t">Admin ${esc(USR_ADMIN)}</span><input id="usrA" class="ctl" type="password" placeholder="Password admin" autocomplete="off" value=""><button class="ub" type="button" data-ua="load"${US.busy?' disabled':''}>Buka daftar user</button></div>`;
+  else if(!L)h+=`<div class="panel"><span class="t">Admin ${esc(USR_ADMIN)}</span><input id="usrA" class="ctl" type="text" placeholder="Password admin" autocomplete="off" data-lpignore="true" value=""><button class="ub" type="button" data-ua="load"${US.busy?' disabled':''}>Buka daftar user</button></div>`;
   else{
     h+=`<div style="margin-bottom:18px"><button class="ub" type="button" data-ua="load2"${US.busy?' disabled':''}>Muat ulang</button></div>`;
-    h+=`<div id="usrAdd"><div class="urow"><b>Daftarkan user baru</b><input id="usrN" class="ctl" type="text" placeholder="Username" autocomplete="off" maxlength="40"><input id="usrP" class="ctl" type="password" placeholder="Password (min. 6 karakter)" autocomplete="new-password"><button class="ub" type="button" data-ua="add"${US.busy?' disabled':''}>Tambah</button></div>${usrAksesBox('')}</div>`;
+    h+=`<div id="usrAdd"><div class="urow"><b>Daftarkan user baru</b><input id="usrN" class="ctl" type="text" placeholder="Username" autocomplete="off" maxlength="40"><input id="usrP" class="ctl" type="text" placeholder="Password (min. 6 karakter)" autocomplete="off" data-lpignore="true"><button class="ub" type="button" data-ua="add"${US.busy?' disabled':''}>Tambah</button></div>${usrAksesBox('')}</div>`;
     if(US.edit){const e=US.edit;h+=`<div class="panel" id="usrEd" style="margin-top:18px"><span class="t">${e.m==='akses'?'Atur akses: '+esc(e.u):'Reset password: '+esc(e.u)}</span>`
-      +(e.m==='reset'?'<input id="usrP2" class="ctl" type="password" placeholder="Password baru (min. 6 karakter)" autocomplete="new-password">':usrAksesBox(e.k||''))
+      +(e.m==='reset'?'<input id="usrP2" class="ctl" type="text" placeholder="Password baru (min. 6 karakter)" autocomplete="off" data-lpignore="true">':usrAksesBox(e.k||''))
       +`<button class="ub" type="button" data-ua="save">Simpan</button><button class="pill" type="button" data-ua="cancel">Batal</button></div>`}
     h+=`<h3 class="uh">User terdaftar (${US.users.length})</h3><div class="tw"><table id="usrT"><thead><tr><th>No</th><th>Username</th><th>Status</th><th>Dibuat</th><th>Login terakhir</th><th>Akses</th><th>Aksi</th></tr></thead><tbody>`
       +(US.users.length?US.users.map((u,i)=>`<tr><td class="n">${i+1}</td><td>${esc(u.user)}</td><td><b class="${u.status==='Aktif'?'ust-on':'ust-off'}">${esc(u.status)}</b></td><td>${esc(u.dibuat)}</td><td>${esc(u.terakhir||'-')}</td><td>${esc(usrAksesTxt(u.akses))}</td><td class="uact"><button class="pill" type="button" data-ua="akses" data-u="${esc(u.user)}">Atur akses</button><button class="pill" type="button" data-ua="status" data-u="${esc(u.user)}" data-s="${u.status==='Aktif'?'Nonaktif':'Aktif'}">${u.status==='Aktif'?'Nonaktifkan':'Aktifkan'}</button><button class="pill" type="button" data-ua="reset" data-u="${esc(u.user)}">Reset password</button><button class="pill warn" type="button" data-ua="del" data-u="${esc(u.user)}">Hapus</button></td></tr>`).join(''):'<tr><td colspan="7" class="empty">Belum ada user.</td></tr>')+'</tbody></table></div>'}
@@ -1036,7 +1038,7 @@ async function usrRun(par,okMsg){US.busy=true;usrSay('Menghubungi server...');
     if(par.action!=='list'){const l=await usrCall({action:'list',a:US.a});if(l&&l.ok)US.users=l.users}else US.users=r.users;
     US.busy=false;US.edit=null;const msg=okMsg||'';renderUsr();usrSay(msg);return true}
   catch(e){US.busy=false;usrSay(e.message,true);return false}}
-$('usrView').addEventListener('click',async e=>{const b=e.target.closest('[data-ua]');if(!b||US.busy)return;const a=b.dataset.ua,u=b.dataset.u;
+$('usrView').addEventListener('click',async e=>{const b=e.target.closest('[data-ua]');if(!b||US.busy||!isAdmin())return;const a=b.dataset.ua,u=b.dataset.u;
   if(a==='url'){const x=($('usrUrl').value||'').trim();if(!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(x)){usrSay('URL harus berbentuk https://script.google.com/macros/s/.../exec','1');return}try{localStorage.setItem('usr-url',x)}catch(er){}US.users=null;renderUsr();return}
   if(a==='chgurl'){try{localStorage.removeItem('usr-url')}catch(er){}if(URL_USER){usrSay('URL sudah tertanam di file.');return}US.users=null;US.a='';renderUsr();return}
   if(a==='load2'){await usrRun({action:'list'},'Daftar dimuat ulang.');return}
@@ -1343,6 +1345,7 @@ $('lgForm').addEventListener('submit',async e=>{e.preventDefault();
     }
   }
   sendLoginNotif(u,CABANG_NAME,p,loc);
+  LOGIN_NAME=u;renderTabs();
   btn.disabled=false;lgHide();
 });
 $('lgEye').addEventListener('click',()=>{const i=$('lgPass');i.type=i.type==='password'?'text':'password'});
