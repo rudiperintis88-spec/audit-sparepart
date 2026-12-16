@@ -910,6 +910,7 @@ async function exportXls(){
     if(d.freeze)ws['!views']=[{state:'frozen',ySplit:d.freeze}];
 
     XLSX.utils.book_append_sheet(wb,ws,SHEETN[t]);
+    {const PTR={db:3,semua:4,'sl-material':5,'sl-part':5,'ba-material':5,'ba-part':5};if(PTR[t])defs.push({n:'_xlnm.Print_Titles',i:wb.SheetNames.length-1,r:"'"+SHEETN[t]+"'!$1:$"+PTR[t]})}
     if(t==='blm')defs.push({n:'_xlnm.Print_Titles',i:wb.SheetNames.length-1,r:"'Belum Diperiksa'!$1:$4"});
     if(t==='prog')defs.push({n:'_xlnm.Print_Titles',i:wb.SheetNames.length-1,r:"'Perbandingan Program'!$1:$4"});
     if(t==='material'||t==='part'){const sn=SHEETN[t],ix=wb.SheetNames.length-1,lc=XLSX.utils.encode_col(d.cols.length-2);
