@@ -359,7 +359,7 @@ function nearSpans(W,cw,N){const tot=cw.slice(0,W).reduce((a,b)=>a+b,0),cum=[];l
 function sigSpans(W,cw,N){const tot=cw.slice(0,W).reduce((a,b)=>a+b,0),cum=[];let s=0;cw.slice(0,W).forEach(w=>{s+=w;cum.push(s)});
   const edge=[0];for(let i=1;i<N;i++){let c=cum.findIndex(v=>v>=tot*i/N-1e-9)+1;c=Math.max(c,edge[i-1]+1);c=Math.min(c,W-(N-i));edge.push(c)}edge.push(W);
   return Array.from({length:N},(_,i)=>[edge[i],edge[i+1]-1])}
-const opOf=r=>{const v=st[r.no]&&st[r.no].o;return(v===undefined||v===null||v==='')?null:Number(v)};
+const opOf=r=>{const v=st[r.no]&&st[r.no].o;return(v===undefined||v===null||v==='')?((r.fis===0&&!r.ext)?0:null):Number(v)};
 const selOf=r=>{const o=opOf(r);return o===null?null:o-r.fis};
 const selTxt=v=>v===null?'':(v===0?'-':(v>0?'+':'')+fmt(v));
 const selCls=v=>v===null?'n':(v<0?'n neg':(v>0?'n pos':'n z'));
@@ -406,7 +406,7 @@ function sums(list){
 }
 function rowHtml(r,prev,i){
   const s=st[r.no]||{},o=opOf(r),sel=selOf(r),z=v=>v===0?'n z':'n',ro=tab==='semua';
-  const opC=ro?`<td class="n">${o===null?'':fmt(o)}</td>`:`<td class="n"><input class="cell op" type="number" inputmode="numeric" min="0" step="1" data-no="${r.no}" aria-label="Opname ${esc(r.kode)}" value="${o===null?'':o}"></td>`;
+  const opC=ro?`<td class="n">${o===null?'':fmt(o)}</td>`:`<td class="n"><input class="cell op" type="text" inputmode="numeric" pattern="[0-9]*" autocomplete="off" data-no="${r.no}" aria-label="Opname ${esc(r.kode)}" value="${o===null?'':o}"></td>`;
   const ketC=ro?`<td>${esc(s.k||'')}</td>`:`<td><input class="cell ket" type="text" data-no="${r.no}" aria-label="Keterangan ${esc(r.kode)}" value="${esc(s.k||'')}"></td>`;
   return `<tr${i>0&&tab!=='semua'&&r.lok!==prev?' class="grp"':''}><td class="n">${r.seq}</td><td class="kode">${esc(r.kode)}</td><td>${esc(r.prod)}</td><td>${esc(r.kat)}</td><td class="nama">${esc(r.nama)}</td><td>${esc(r.sat)}</td><td class="n">${fmt(r.harga)}</td><td class="${z(r.total)}">${fmt(r.total)}</td><td class="${z(r.mut)}">${fmt(r.mut)}</td><td class="${z(r.can)}">${fmt(r.can)}</td><td class="${z(r.iss)}">${fmt(r.iss)}</td><td class="${z(r.fis)}">${fmt(r.fis)}</td>${opC}<td class="${selCls(sel)}" id="sel-${r.no}">${selTxt(sel)}</td><td>${esc(r.lok)}</td>${ketC}</tr>`;
 }
@@ -1082,7 +1082,7 @@ $('flt').addEventListener('click',e=>{const b=e.target.closest('.pill');if(!b)re
 $('tbl').addEventListener('input',e=>{
   const el=e.target;if(!el.classList.contains('cell'))return;
   const no=el.dataset.no;st[no]=st[no]||{};
-  if(el.classList.contains('op')){st[no].o=el.value===''?null:Number(el.value);
+  if(el.classList.contains('op')){let v=el.value.replace(/\D/g,'');if(v!=='')v=String(Number(v));if(el.value!==v)el.value=v;st[no].o=v===''?null:Number(v);
     const r=ROWS.find(x=>String(x.no)===no),sel=selOf(r),c=$('sel-'+no);c.className=selCls(sel);c.textContent=selTxt(sel);renderFoot();renderHero()}
   else st[no].k=el.value;
   save();
@@ -1095,6 +1095,7 @@ function onEnter(e){if(e.key!=='Enter'||e.isComposing)return;const el=e.target;i
   if(!nx){el.blur();return}
   if(el.classList.contains('grp')||el.classList.contains('pjm')){const cl=el.classList.contains('pjm')?'pjm':'grp';el.blur();setTimeout(()=>{const t=document.querySelector('#slPaper input.cell.'+cl+'[data-no="'+no+'"]');if(t){t.focus();t.select&&t.select()}},0);return}
   nx.focus();if(nx.select)nx.select();if(nx.scrollIntoView)nx.scrollIntoView({block:'nearest'})}
+$('tbl').addEventListener('focusout',e=>{const el=e.target;if(el.classList&&el.classList.contains('op')&&el.value===''){const r=ROWS.find(x=>String(x.no)===el.dataset.no);if(r&&r.fis===0)el.value='0'}});
 $('tbl').addEventListener('keydown',onEnter);$('slPaper').addEventListener('keydown',onEnter);
 $('dq').addEventListener('input',renderDb);
 $('slPaper').addEventListener('change',e=>{const el=e.target,no=el.dataset&&el.dataset.no;if(!no)return;
